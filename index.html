@@ -121,6 +121,8 @@ html.clean #transport,html.clean #topRow{display:none}
   #tl{height:40px;margin:22px 0 4px}
   .tabpanel{margin-top:6px}
 }
+.sec.txt{background:rgba(143,227,255,.16);font-style:italic;border-left-color:#8fe3ff}
+#gpTrack{width:150px}
 .sec{position:absolute;top:0;height:18px;line-height:18px;padding:0 7px;box-sizing:border-box;font:700 11px system-ui;color:#fff;background:rgba(255,255,255,.14);border-left:2px solid var(--hit);border-radius:0 6px 0 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #tl{position:relative;height:54px;margin:26px 0 6px;border-radius:14px;cursor:pointer;touch-action:none;background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
 #tlFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:13px 0 0 13px;background:linear-gradient(90deg,var(--accent),var(--hit),var(--accent));background-size:200% 100%;opacity:.5}
@@ -671,6 +673,7 @@ function prevOnString(c, s){
   return null;
 }
 function renderTab(scrollEnd){
+  if (liveTab){ renderSong(); return; }
   const n = tuning.length, ghost = +$("ghost").value;
   const H = (n - 1) * LH + TTOP * 2;
   const y = s => TTOP + (n - 1 - s) * LH;
@@ -697,7 +700,6 @@ function renderTab(scrollEnd){
     if (c && col.bar !== tab[c - 1].bar) lastChord = "";
     if (col.chord && col.chord !== lastChord){ const ct = el("text", {x:cx - CWID / 2 + 3, y:25, fill:"var(--accent)", "font-size":13, "font-weight":700, "pointer-events":"none"}, sv); ct.textContent = col.chord; }
     if (col.chord) lastChord = col.chord;
-    if (col.text){ const tt = el("text", {x:cx - CWID / 2 + 3, y:H - 10, fill:"var(--dim)", "font-size":11, "font-style":"italic", "pointer-events":"none"}, sv); tt.textContent = col.text; }
     if (liveTab){
       if (c && col.bar !== tab[c - 1].bar){
         el("line", {x1:cx - CWID / 2, x2:cx - CWID / 2, y1:y(n - 1) - 6, y2:y(0) + 6, stroke:"var(--dim)", "stroke-width":1, opacity:.7}, sv);
@@ -741,7 +743,6 @@ function renderTab(scrollEnd){
       }
     });
   });
-  if (liveTab){ el("rect", {id:"tabHead", x:0, y:2, width:CWID - 4, height:H - 4, rx:6, fill:"var(--hit)", opacity:.2, "pointer-events":"none"}, sv); headTo(gpCol, false); }
   if (scrollEnd) $("tabScroll").scrollLeft = $("tabScroll").scrollWidth;
   updateTabButtons();
 }
@@ -783,8 +784,8 @@ function tabText(){
 }
 $("tabSvg").addEventListener("click", ev => {
   const g = ev.target.closest(".tn");
+  if (liveTab){ songClick(ev); return; }
   selId = g ? +g.getAttribute("data-id") : null;
-  const sl = liveTab && findSel(); if (sl) gpSeekTo(tab[sl.c].t);
   renderTab(false);
 });
 const setTech = t => edit(({note}) => { if (note.tech === t) delete note.tech; else note.tech = t; });
@@ -959,7 +960,7 @@ function gpCols(i){
   });
   return out;
 }
-function gpSetTrack(i){
+function gpSetTrack(i, keep){
   gp.cur = i;
   const tr = gp.tracks[i], key = "From file: " + tr.name;
   if (!TUNINGS[key]){ TUNINGS[key] = tr.tuning; const o = document.createElement("option"); o.textContent = key; $("tuning").appendChild(o); }
@@ -967,17 +968,75 @@ function gpSetTrack(i){
   if (!liveTab) liveTab = tab;
   { const sweep = /sweep/i.test(gp.name + " " + gp.title); let last = -1, k = -1;
     gp.events[i].forEach(e => { if (e.t - last > 1e-6){ k++; last = e.t; } e.pick = sweep ? "" : (k % 2 ? "U" : "D"); }); }
-  tab = gpCols(i); undoStack = []; selId = null; recOn = false; gpCol = 0; gpPos = 0;
+  tab = gpCols(i); undoStack = []; selId = null; recOn = false; gpCol = 0; songPage = -1;
+  if (keep){ releaseAll(); active.clear(); held.clear(); } else gpPos = 0;
   $("gpLive").disabled = false; tlBuild();
-  draw(); renderTab(false); $("tabScroll").scrollLeft = 0; gpShow(0);
+  draw(); renderTab(false); gpShow(gpPos);
 }
 let gpPos = 0, gpWas = false;
-function headTo(c, scroll){
-  const h = $("tabHead"); if (!h) return;
-  const x = 28 + c * CWID - CWID / 2 + 2;
-  h.setAttribute("x", x);
-  if (scroll){ const sc = $("tabScroll"); sc.scrollLeft = Math.max(0, x - sc.clientWidth * 0.3); }
+const PAGE = 4; let songPage = -1, songLay = null;
+function headTo(x){ const h = $("tabHead"), g = $("tabHeadG"); if (h){ h.setAttribute("x", x - 1.5); g.setAttribute("x", x - 9); } }
+function songHeadX(pos){
+  const L = songLay; if (!L) return 0;
+  const bi = gpBarAt(pos), b = L.bars.find(q => q.i === bi); if (!b) return 0;
+  const kp = [{t:b.t0, x:b.x + 3}, ...b.cols, {t:b.t1, x:b.x + b.w - 3}];
+  for (let k = 0; k < kp.length - 1; k++){
+    const a = kp[k], c = kp[k + 1];
+    if (pos <= c.t || k === kp.length - 2) return c.t === a.t ? c.x : a.x + (c.x - a.x) * Math.max(0, Math.min(1, (pos - a.t) / (c.t - a.t)));
+  }
+  return b.x;
 }
+function renderSong(){
+  const n = tuning.length, H = (n - 1) * LH + TTOP * 2, y = s => TTOP + (n - 1 - s) * LH;
+  const W = Math.max(320, ($("tabScroll").clientWidth || 700) - 6), names = $("tabNames"), sv = $("tabSvg");
+  names.innerHTML = ""; sv.innerHTML = "";
+  names.setAttribute("width", 40); names.setAttribute("height", H); sv.setAttribute("width", W); sv.setAttribute("height", H);
+  for (let s = 0; s < n; s++){
+    const t = el("text", {x:30, y:y(s) + 4, "text-anchor":"end", fill:"var(--dim)", "font-size":13, "font-weight":600}, names);
+    t.textContent = quiz ? "" : noteName(tuning[s]);
+    el("line", {x1:0, x2:W, y1:y(s), y2:y(s), stroke:"var(--dim)", "stroke-width":1, opacity:.7}, sv);
+  }
+  if (!gp){ songLay = null; return; }
+  if (songPage < 0) songPage = Math.floor(gpBarAt(gpPos) / PAGE);
+  const nb = gp.starts.length, bars = [];
+  for (let i = songPage * PAGE; i < Math.min(nb, songPage * PAGE + PAGE); i++){
+    const cols = tab.filter(c => c.bar === i); let last = "", cw = 0;
+    cols.forEach(c => { if (c.chord && c.chord !== last) cw += c.chord.length * 8 + 12; if (c.chord) last = c.chord; });
+    bars.push({i, cols, need:Math.max(70, cols.length * 24 + 24, cw + 20), t0:gp.starts[i], t1:i + 1 < nb ? gp.starts[i + 1] : gp.len});
+  }
+  const tot = bars.reduce((a, b) => a + b.need, 0), avail = W - 8; let x = 4;
+  bars.forEach(b => {
+    b.x = x; b.w = avail * b.need / tot; x += b.w;
+    const pad = 12, step = (b.w - pad * 2) / Math.max(1, b.cols.length), fs = Math.max(10, Math.min(14, step * .7)), rw = Math.max(15, Math.min(28, step - 3)); let lastChord = "";
+    el("line", {x1:b.x, x2:b.x, y1:y(n - 1) - 6, y2:y(0) + 6, stroke:"var(--dim)", "stroke-width":1.5}, sv);
+    const bt = el("text", {x:b.x + 3, y:12, fill:"var(--dim)", "font-size":10}, sv); bt.textContent = b.i + 1;
+    b.cols = b.cols.map((col, k) => {
+      const cx = b.x + pad + (k + .5) * step;
+      if (col.chord && col.chord !== lastChord){ const ct = el("text", {x:cx - 8, y:25, fill:"var(--accent)", "font-size":13, "font-weight":700, "pointer-events":"none"}, sv); ct.textContent = col.chord; }
+      if (col.chord) lastChord = col.chord;
+      col.notes.forEach(nt => {
+        if (nt.s >= n) return;
+        const g = el("g", {class:"tn"}, sv);
+        el("rect", {x:cx - rw / 2, y:y(nt.s) - 10, width:rw, height:20, rx:5, fill:"var(--panel)"}, g);
+        const t = el("text", {x:cx, y:y(nt.s) + 5, "text-anchor":"middle", fill:"var(--ink)", "font-size":fs, "font-weight":700}, g);
+        t.textContent = nt.f;
+      });
+      return {x:cx, t:col.t};
+    });
+  });
+  const last = bars[bars.length - 1]; if (last) el("line", {x1:last.x + last.w, x2:last.x + last.w, y1:y(n - 1) - 6, y2:y(0) + 6, stroke:"var(--dim)", "stroke-width":1.5}, sv);
+  songLay = {bars};
+  el("rect", {id:"tabHeadG", x:0, y:2, width:18, height:H - 4, rx:9, fill:"var(--hit)", opacity:.16, "pointer-events":"none"}, sv);
+  el("rect", {id:"tabHead", x:0, y:2, width:3, height:H - 4, rx:1.5, fill:"var(--hit)", "pointer-events":"none"}, sv);
+  headTo(songHeadX(gpPos));
+}
+function songClick(ev){
+  const L = songLay; if (!L || !gp) return;
+  const x = ev.clientX - $("tabSvg").getBoundingClientRect().left, b = L.bars.find(q => x >= q.x && x < q.x + q.w) || L.bars[L.bars.length - 1]; if (!b) return;
+  let t = b.t0, bd = 1e9; b.cols.forEach(c => { const d = Math.abs(c.x - x); if (d < bd){ bd = d; t = c.t; } });
+  gpSeekTo(t);
+}
+addEventListener("resize", () => { if (liveTab && gp){ renderSong(); } });
 function gpShow(pos){
   gpPos = pos;
   const fr = Math.min(1, pos / gp.len) * 100; $("tlFill").style.width = fr + "%"; $("tlHead").style.left = fr + "%";
@@ -986,9 +1045,9 @@ function gpShow(pos){
   $("gpTime").textContent = "Bar " + (bi + 1) + " · " + Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
   $("tlBub").textContent = "Bar " + (bi + 1);
   if (liveTab){
-    let lo = 0, hi = tab.length - 1, c = 0;
-    while (lo <= hi){ const m = (lo + hi) >> 1; if (tab[m].t <= pos + 1e-6){ c = m; lo = m + 1; } else hi = m - 1; }
-    if (c !== gpCol){ gpCol = c; headTo(c, true); }
+    const pg = Math.floor(bi / PAGE);
+    if (pg !== songPage){ songPage = pg; renderSong(); }
+    headTo(songHeadX(pos));
   }
 }
 function gpSeekTo(pos){ const was = !!(gpTimer || gpCI); if (was) gpStop(); gpShow(pos); if (was) gpPlay(); }
@@ -1047,12 +1106,13 @@ function gpPlay(){
   gpRun();
 }
 function gpRun(){
-  const ev = gp.events[gp.cur], sp = +$("gpSpeed").value, s0 = gpSec(gpPos), t0 = performance.now() - s0 / sp * 1000, endS = gpSec(gp.len);
+  let trk = gp.cur, ev = gp.events[trk]; const sp = +$("gpSpeed").value, s0 = gpSec(gpPos), t0 = performance.now() - s0 / sp * 1000, endS = gpSec(gp.len);
   let i = ev.findIndex(e => e.t >= gpPos - 1e-6); if (i < 0) i = ev.length;
   if (gpAudio){ gpAudio.playbackRate = sp; gpAudio.currentTime = Math.max(0, s0 + gpOff); gpAudio.play().catch(() => {}); }
   $("gpPlay").textContent = "⏸ Pause"; $("tl").classList.add("playing");
   gpTimer = setInterval(() => {
     const song = gpAudio ? gpAudio.currentTime - gpOff : (performance.now() - t0) / 1000 * sp, pos = gpPosAt(song);
+    if (trk !== gp.cur){ trk = gp.cur; ev = gp.events[trk]; i = ev.findIndex(e => e.t >= pos - 1e-6); if (i < 0) i = ev.length; }
     while (i < ev.length && ev[i].t <= pos){
       const e = ev[i++], dur = Math.max(.15, (gpSec(e.t + e.dur) - gpSec(e.t)) / sp);
       if (!gpAudio || $("gpSynth").checked) gpSound(e.n, dur);
@@ -1148,7 +1208,7 @@ fetch("library.json").then(r => r.ok ? r.json() : Promise.reject()).then(j => {
   }}));
   libRender(); if (!libFromHash()) $("libDlg").showModal();
 }).catch(() => {});
-$("gpTrack").onchange = e => { if (gpTimer) gpStop(); gpSetTrack(+e.target.value); };
+$("gpTrack").onchange = e => gpSetTrack(+e.target.value, true);
 $("gpPlay").onclick = gpPlay;
 
 // ---- transport, timeline, easy/advanced, space bar, MIDI light
@@ -1162,7 +1222,7 @@ const ciL = document.createElement("label"); ciL.innerHTML = 'Count-in <select i
 const pickB = document.createElement("button"); pickB.id = "pickBtn"; pickB.textContent = "D/U"; pickB.title = "Show pick direction (down/up) on the dots";
 const titleS = document.createElement("span"); titleS.id = "gpTitle";
 $("tpBtns").append($("gpStart"), stopB, $("gpPlay"), $("gpTime"));
-$("tpRight").append(bmB, ciL, $("gpSpeed").parentElement, pickB);
+$("tpRight").append(bmB, ciL, $("gpSpeed").parentElement, $("gpTrack"), pickB);
 const topRow = document.createElement("div"); topRow.id = "topRow";
 const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗"; shareB.title = "Copy a link to this exercise";
 shareB.onclick = () => {
@@ -1191,8 +1251,11 @@ function tlBuild(){
   if (!gp) return;
   const n = gp.starts.length, step = Math.max(1, Math.ceil(n / Math.max(4, Math.floor($("tl").clientWidth / 38))));
   $("tlTicks").innerHTML = gp.starts.map((st, i) => `<div class="tk${i % step ? "" : " lb"}" style="left:${st / gp.len * 100}%">${i % step ? "" : "<b>" + (i + 1) + "</b>"}</div>`).join("");
-  $("tlSecs").innerHTML = gp.secs.map((sc, k) => { const x = gp.starts[sc.bar] / gp.len * 100, nx = (gp.secs[k + 1] ? gp.starts[gp.secs[k + 1].bar] : gp.len) / gp.len * 100;
-    return `<div class="sec" style="left:${x}%;width:${nx - x}%">${sc.name.replace(/</g, "&lt;")}</div>`; }).join("");
+  const items = gp.secs.map(sc => ({p:gp.starts[sc.bar], name:sc.name, k:"sec"}));
+  Object.values(gp.marks).flat().forEach(m => { if (m.text && !items.some(q => Math.abs(q.p - m.t) < 1e-6)) items.push({p:m.t, name:m.text, k:"txt"}); });
+  items.sort((a, b) => a.p - b.p);
+  $("tlSecs").innerHTML = items.map((it, k) => { const x = it.p / gp.len * 100, nx = (items[k + 1] ? items[k + 1].p : gp.len) / gp.len * 100;
+    return `<div class="sec ${it.k}" style="left:${x}%;width:${Math.max(.6, nx - x)}%">${it.name.replace(/</g, "&lt;")}</div>`; }).join("");
   tlMark();
 }
 addEventListener("resize", tlBuild);
