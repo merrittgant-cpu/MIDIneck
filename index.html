@@ -240,6 +240,7 @@ html.clean #transport,html.clean #topRow{display:none}
     <button id="libX">✕</button>
   </div>
   <div id="libList"></div>
+  <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
 const TUNINGS = {
@@ -1298,6 +1299,8 @@ setInterval(() => {
   $("mlDot").className = !ports ? "off" : now - midiLast < 2000 ? "ok" : "idle";
   $("mlTxt").textContent = !midiAccess ? (midiErr || "MIDI: not started") : !ports ? "MIDI: no devices" : "MIDI: " + rate + "/s · last note " + (midiNote ? midiNote + " " + Math.round((now - midiNoteT) / 1000) + "s ago" : "none yet") + chInfo;
 }, 500);
+$("libVer").textContent = "Build 12 · 28 Nov 2026";
+addEventListener("error", e => { $("libVer").textContent = "Build 12 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
 setMode(ADV0);
 
 function toggleTop(){ document.documentElement.classList.toggle("showtop"); }
