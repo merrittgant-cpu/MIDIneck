@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MIDI Fretboard</title>
+<title>FretLab by Merritt Gant</title>
 <style>
 :root{
   --bg:#04070f; --stage1:#10243a; --stage2:#04070f; --line:#1a2e3d;
@@ -94,13 +94,11 @@ html.student .pinbar{display:none}
 .tbtn:disabled{opacity:.35;cursor:default}
 #gpPlay{min-width:124px;height:48px;font-size:17px;border:none;color:#04121a;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.65),transparent 55%),linear-gradient(135deg,var(--accent),var(--hit))}
 #gpTime{font:700 15px system-ui}
-#bmBtn,#modeBtn,#pickBtn{border-radius:10px;padding:10px 16px;font-weight:600}
 #bmBtn{width:130px}#modeBtn{width:140px;margin-left:auto}
 #gpTime{width:130px;white-space:nowrap}
 #gpTitle{flex:1;min-width:0;font:800 19px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gpInfo{display:inline-block;width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #transport button,#transport select,#transport label{flex:none}
-#pickBtn.on,#bmBtn.on{box-shadow:inset 0 0 0 2px var(--hit)}
 html{overflow-anchor:none;scrollbar-gutter:stable}
 #tlSecs{position:absolute;inset:0;pointer-events:none}
 #topRow{display:flex;align-items:center;gap:12px;padding:0 0 8px}
@@ -109,13 +107,23 @@ html{overflow-anchor:none;scrollbar-gutter:stable}
 #transport #tpBtns,#transport #tpRight{gap:10px}
 #rotateHint{display:none;text-align:center;font:600 13px system-ui;padding:6px;background:rgba(255,255,255,.1);border-radius:8px;margin-bottom:6px}
 html.clean #transport,html.clean #topRow{display:none}
+html:not(.showtop) .tabpanel .tabbar{display:none}
+html:not(.showtop) #libDir,html:not(.showtop) #libSave{display:none !important}
+#moreControls{margin-top:8px}
+#brand{display:flex;flex-direction:column;line-height:1.05;flex:none;margin-right:4px}
+#brand b{font:800 21px system-ui;letter-spacing:.02em}
+#brand small{font:600 10px system-ui;opacity:.7}
+#topDot{display:none;flex:none;width:10px;height:10px;border-radius:50%;background:#888}
+#topDot.ok{background:#2cff72;box-shadow:0 0 8px #2cff72}
+#topDot.idle{background:#ffb020}
+#topDot.off{background:#ff4d4d}
+#gpInfo{width:150px !important}
 @media (orientation:portrait) and (max-width:600px){#rotateHint{display:block}#gpTitle{font-size:16px}#tpRow{gap:8px}}
 @media (max-height:520px){
   body{padding:6px 10px}
   #topRow{padding-bottom:4px}
   .tbtn{min-width:62px;height:36px;padding:0 8px;font-size:13px}
   #gpPlay{min-width:92px;height:40px;font-size:15px}
-  #bmBtn,#modeBtn,#pickBtn{padding:6px 10px;font-size:13px}
   #bmBtn{width:112px}#modeBtn{width:116px}
   #gpTime{width:96px;font-size:13px}
   #tl{height:40px;margin:22px 0 4px}
@@ -146,7 +154,8 @@ html.clean #transport,html.clean #topRow{display:none}
 #libDlg{background:#10151c;color:#e8eef5;border:1px solid #2c3a4a;border-radius:14px;width:min(560px,92vw);max-height:80vh;padding:16px}
 #libDlg::backdrop{background:rgba(0,0,0,.6)}
 #libList{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh;margin-top:10px}
-.libItem{text-align:left;padding:10px 12px}
+.libItem{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:9px 12px}
+.libCat{flex:none;font:700 11px system-ui;opacity:.6;text-transform:uppercase;letter-spacing:.06em}
 .libHead{position:sticky;top:0;z-index:1;background:#10151c;font:800 12px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#8fe3ff;padding:10px 4px 4px;border-bottom:1px solid #2c3a4a}
 #quiz.on{border-color:var(--quiz);color:var(--quiz);box-shadow:0 0 10px color-mix(in srgb,var(--quiz) 40%,transparent)}
 </style>
@@ -154,7 +163,7 @@ html.clean #transport,html.clean #topRow{display:none}
 <body>
 <div class="topbar" id="topbar">
 <header>
-  <h1>MIDI Fretboard</h1>
+  <h1>FretLab settings</h1>
   <div class="controls">
     <label>Input <select id="input"></select></label>
     <label>Tuning <select id="tuning"></select></label>
@@ -264,8 +273,6 @@ const active = new Map();
 const held = new Set();
 let sustain = false;
 let midiAccess = null, quiz = false, liveTab = null, gpCol = 0, gpAudio = null, gpOff = 0, gpKey = "", lib = [], trail = [], trailMs = 800, curPick = "", gpBM = null, gpCI = 0, midiTried = false, midiN = 0, midiLast = 0, midiNote = "", midiNoteT = 0, midiErr = "", midiCh = {};
-const ADV0 = false;
-document.documentElement.classList.toggle("student", !ADV0);
 
 // Geometry (canvas is 1500 wide; height follows the window)
 const CW = 1500, X0 = 115, W = 1320;
@@ -1140,7 +1147,9 @@ async function gpOpen(buf, label, audioUrl, defOff){
     $("gpTrack").innerHTML = gp.tracks.map((t, i) => `<option value="${i}">${t.name.replace(/</g, "&lt;")}</option>`).join("");
     $("gpTrack").disabled = $("gpPlay").disabled = $("gpStart").disabled = false;
     gpBM = null; bmLabel(); $("gpStopB").disabled = $("bmBtn").disabled = false;
-    $("gpInfo").textContent = Math.round(gp.bpm) + " BPM"; $("gpTitle").textContent = label;
+    const it = lib.find(q => q.name === label), st = starsOf(it || {name:label});
+    $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · " + "★".repeat(st) : "");
+    $("gpTitle").textContent = label.replace(/\s*\++\s*$/, "").replace(" - ", " · ");
     gpSetTrack(0);
   }catch(err){
     $("gpInfo").textContent = "Couldn’t read that file (" + err.message + "). Guitar Pro 7/8 .gp files only.";
@@ -1153,20 +1162,25 @@ $("gpOff").oninput = e => { gpOff = +e.target.value || 0; try{ localStorage.setI
 const U = p => p.split("/").map(encodeURIComponent).join("/");
 const CATS = ["Exercises", "Chords", "Blues", "Scales", "Licks", "Triads", "Technique"];
 const catOf = n => { const c = n.split(" - ")[0].trim(); return CATS.includes(c) ? c : "Exercises"; };
+const starsOf = x => x.stars !== undefined ? (x.stars || 0) : Math.min(5, ((x.name.match(/(\+{1,9})\s*$/) || [""])[0].trim().length));
+const catOf2 = x => x.category || catOf(x.name);
+const titleOf = x => { let t = x.name.replace(/\s*\++\s*$/, "").trim(); const c = catOf2(x); if (t.startsWith(c + " - ")) t = t.slice(c.length + 3); return t.replace(/\s{2,}/g, " "); };
 function libRender(){
   const q = $("libQ").value.toLowerCase(), L = $("libList"); L.innerHTML = "";
-  const hit = lib.filter(x => x.name.toLowerCase().includes(q)), idx = c => CATS.includes(c) ? CATS.indexOf(c) : 99;
-  const cats = [...new Set(hit.map(x => x.category || catOf(x.name)))].sort((a, b) => idx(a) - idx(b) || a.localeCompare(b));
-  cats.forEach(c => {
-    const items = hit.filter(x => (x.category || catOf(x.name)) === c);
-    const h = document.createElement("div"); h.className = "libHead"; h.textContent = c + " · " + items.length; L.appendChild(h);
+  const idx = c => CATS.includes(c) ? CATS.indexOf(c) : 99;
+  const hit = lib.filter(x => x.name.toLowerCase().includes(q)).sort((a, b) => idx(catOf2(a)) - idx(catOf2(b)) || titleOf(a).localeCompare(titleOf(b), undefined, {numeric:true}));
+  [1, 2, 3, 4, 5, 0].forEach(st => {
+    const items = hit.filter(x => starsOf(x) === st); if (!items.length) return;
+    const h = document.createElement("div"); h.className = "libHead";
+    h.textContent = (st ? "★".repeat(st) + "  " + st + (st === 1 ? " star" : " stars") : "Unrated") + " · " + items.length; L.appendChild(h);
     items.forEach(x => {
-      const b = document.createElement("button"); b.className = "libItem";
-      b.textContent = (x.name.startsWith(c + " - ") ? x.name.slice(c.length + 3) : x.name) + (x.audio ? "" : "  (tab only)");
-      b.onclick = () => libPick(x); L.appendChild(b);
+      const b = document.createElement("button"), nm = document.createElement("span"), ct = document.createElement("span");
+      b.className = "libItem"; ct.className = "libCat"; ct.textContent = catOf2(x);
+      nm.textContent = titleOf(x) + (x.audio ? "" : "  (tab only)");
+      b.append(nm, ct); b.onclick = () => libPick(x); L.appendChild(b);
     });
   });
-  if (!L.children.length) L.textContent = lib.length ? "No matches." : "No library yet. Open a local folder, or put library.json next to this page.";
+  if (!L.children.length) L.textContent = lib.length ? "No matches." : "No library yet. Put library.json next to this page.";
 }
 async function libPick(x){
   try{ history.replaceState(null, "", "#ex=" + encodeURIComponent(x.name)); }catch(_){}
@@ -1216,33 +1230,29 @@ $("gpPlay").onclick = gpPlay;
 const tpEl = document.createElement("div"); tpEl.id = "transport";
 tpEl.innerHTML = '<div id="tpRow"><span id="tpBtns"></span><span id="tpRight"></span></div><div id="tl"><div id="tlFill"></div><div id="tlSecs"></div><div id="tlTicks"></div><div id="tlBM" hidden>🔖</div><div id="tlHead"><span id="tlBub">Bar 1</span></div></div>';
 $("tabpanel").after(tpEl);
+{
+  const more = document.createElement("div"); more.className = "controls"; more.id = "moreControls";
+  document.querySelector("#topbar .controls").after(more);
+  more.append($("sticky"), $("unpin"), $("labels").parentElement, $("rootWrap"), $("quiz"), $("trailSel").parentElement, $("gpOff").parentElement, $("gpSynth").parentElement,
+    $("syncSave"), $("gpFile"), $("gpLoad"), $("gpLive"), $("midiLight"));
+  const hint = document.createElement("span"); hint.className = "grp"; hint.textContent = "H = settings · Space = play/pause · Esc = stop · S = sticky · T = tab · Q = quiz"; more.append(hint);
+}
 const stopB = document.createElement("button"); stopB.id = "gpStopB"; stopB.textContent = "■ Stop"; stopB.title = "Stop (goes back to the bookmark)"; stopB.disabled = true;
 const bmB = document.createElement("button"); bmB.id = "bmBtn"; bmB.disabled = true; bmB.title = "Mark the current bar. Stop returns here and the next play counts in.";
-const modeB = document.createElement("button"); modeB.id = "modeBtn"; modeB.title = "Switch between Easy and Advanced view";
 const ciL = document.createElement("label"); ciL.innerHTML = 'Count-in <select id="ciSel"><option value="4">4 beats</option><option value="2">2 beats</option><option value="0">Off</option></select>';
-const pickB = document.createElement("button"); pickB.id = "pickBtn"; pickB.textContent = "D/U"; pickB.title = "Show pick direction (down/up) on the dots";
 const titleS = document.createElement("span"); titleS.id = "gpTitle";
 $("tpBtns").append($("gpStart"), stopB, $("gpPlay"), $("gpTime"));
-$("tpRight").append(bmB, ciL, $("gpSpeed").parentElement, $("gpTrack"), pickB);
+$("tpRight").append(bmB, ciL, $("gpSpeed").parentElement, $("gpTrack"));
 const topRow = document.createElement("div"); topRow.id = "topRow";
-const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗"; shareB.title = "Copy a link to this exercise";
-shareB.onclick = () => {
-  if (!gp || !lib.some(q => q.name === gp.name)) return;
-  const url = location.href.split("#")[0] + "#ex=" + encodeURIComponent(gp.name), old = $("gpInfo").textContent;
-  const done = () => { $("gpInfo").textContent = "Link copied"; setTimeout(() => { $("gpInfo").textContent = old; }, 1800); };
-  if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url)); else prompt("Copy this link:", url);
-};
-topRow.append($("libBtn"), titleS, $("gpInfo"), shareB, modeB);
+const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab</b><small>by Merritt Gant</small>";
+const dot2 = document.createElement("i"); dot2.id = "topDot"; dot2.title = "MIDI status";
+topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), dot2);
 const hint = document.createElement("div"); hint.id = "rotateHint"; hint.textContent = "↻ Turn your phone sideways for the best view";
 document.body.prepend(topRow); document.body.prepend(hint);
 $("gpStart").textContent = "⏮ Start";
 try{ $("ciSel").value = localStorage.getItem("fbCI") || "4"; }catch(_){}
 $("ciSel").onchange = e => { try{ localStorage.setItem("fbCI", e.target.value); }catch(_){} };
-let prevLab = "name";
-const pickSync = () => pickB.classList.toggle("on", $("labels").value === "pick");
-pickB.onclick = () => { const l = $("labels"); if (l.value === "pick") l.value = prevLab; else { prevLab = l.value; l.value = "pick"; } l.dispatchEvent(new Event("change")); pickSync(); };
 if ($("labels").value === "pick") $("labels").value = "name";
-$("labels").addEventListener("change", pickSync); pickSync();
 tpEl.addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
 [$("gpStart"), stopB, $("gpPlay")].forEach(b => b.classList.add("tbtn"));
 $("gpPlay").textContent = "▶ Play";
@@ -1272,36 +1282,35 @@ bmB.onclick = () => { if (!gp) return; const b = gp.starts[gpBarAt(gpPos)]; gpBM
 const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $("libDlg").open;
 addEventListener("keydown", e => {
   if (typing(e) || !gp) return;
+  const ui = document.documentElement.classList.contains("showtop");
   if (e.code === "Space"){ e.preventDefault(); gpPlay(); }
-  else if (e.key === "Escape"){ gpStop(); gpShow(gpHome()); }
+  else if (e.key === "Escape" && !ui){ gpStop(); gpShow(gpHome()); }
 });
 addEventListener("keyup", e => { if (e.code === "Space" && !typing(e)) e.preventDefault(); });
-function setMode(adv){
-  document.documentElement.classList.toggle("student", !adv);
-  modeB.textContent = adv ? "🎓 Easy view" : "⚙️ Advanced";
-  if (adv && !midiTried){ midiTried = true; initMIDI(); }
-  setTimeout(tlBuild, 0);
-}
-modeB.onclick = () => setMode(document.documentElement.classList.contains("student"));
 $("syncSave").onclick = () => {
   const out = lib.map(x => { let o = x.offset; try{ const v = localStorage.getItem("off:" + x.name); if (v !== null) o = +v; }catch(_){}
-    const r = {name:x.name, category:x.category || catOf(x.name), gp:x.gp, audio:x.audio}; if (o) r.offset = Math.round(o * 1000) / 1000; return r; });
+    const r = {name:x.name, category:x.category || catOf(x.name), stars:starsOf(x) || undefined, gp:x.gp, audio:x.audio}; if (o) r.offset = Math.round(o * 1000) / 1000; return r; });
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}));
   a.download = "library.json"; a.click();
 };
 let midiPrev = 0;
 $("mlConn").onclick = () => { midiAccess = null; midiErr = ""; midiTried = true; initMIDI(); };
 setInterval(() => {
-  if (document.documentElement.classList.contains("student")) return;
   const now = performance.now(), rate = (midiN - midiPrev) * 2, ports = midiAccess ? midiAccess.inputs.size : 0; midiPrev = midiN;
   const chs = Object.keys(midiCh).filter(c => now - midiCh[c] < 8000).map(c => +c + 1).sort((a, b) => a - b);
   const chInfo = chs.length ? " · ch " + chs.join(",") + (chs.length === 1 && $("chmode").value === "string" ? " (only one channel: set TriplePlay to Mono)" : "") : "";
   $("mlDot").className = !ports ? "off" : now - midiLast < 2000 ? "ok" : "idle";
+  $("topDot").style.display = midiAccess ? "inline-block" : "none"; $("topDot").className = $("mlDot").className;
   $("mlTxt").textContent = !midiAccess ? (midiErr || "MIDI: not started") : !ports ? "MIDI: no devices" : "MIDI: " + rate + "/s · last note " + (midiNote ? midiNote + " " + Math.round((now - midiNoteT) / 1000) + "s ago" : "none yet") + chInfo;
 }, 500);
-$("libVer").textContent = "Build 12 · 28 Nov 2026";
-addEventListener("error", e => { $("libVer").textContent = "Build 12 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
-setMode(ADV0);
+$("libVer").textContent = "Build 13 · 29 Nov 2026";
+addEventListener("error", e => { $("libVer").textContent = "Build 13 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
+$("pinbar").remove();   // everything it held now lives in the transport row or the H settings panel
+function initMidiMaybe(){
+  if (window.top !== window.self || !navigator.requestMIDIAccess) return;   // embedded (Wix) or unsupported: no MIDI
+  if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({name:"midi"}).then(r => { if (r.state === "granted"){ midiTried = true; initMIDI(); } }, () => {});
+}
+initMidiMaybe();
 
 function toggleTop(){ document.documentElement.classList.toggle("showtop"); }
 function fit(){
