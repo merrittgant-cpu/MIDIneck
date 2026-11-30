@@ -110,6 +110,13 @@ html.clean #transport,html.clean #topRow{display:none}
 html:not(.showtop) .tabpanel .tabbar{display:none}
 html:not(.showtop) #libDir,html:not(.showtop) #libSave{display:none !important}
 #moreControls{margin-top:8px}
+.tabwrap{position:relative}
+.pgBtn{display:none;position:absolute;top:50%;transform:translateY(-50%);width:30px;height:56px;padding:0;border-radius:8px;font-size:24px;line-height:1;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.25);cursor:pointer;opacity:.7;z-index:2;align-items:center;justify-content:center}
+.pgBtn:hover{opacity:1}
+#pgPrev{left:44px}#pgNext{right:4px}
+html.song .pgBtn{display:flex}
+html.playing .pgBtn{display:none}
+#shareBtn{flex:none;padding:6px 12px;border-radius:8px;font-weight:600}
 #brand{display:flex;flex-direction:column;line-height:1.05;flex:none;margin-right:4px}
 #brand b{font:800 21px system-ui;letter-spacing:.02em}
 #brand small{font:600 10px system-ui;opacity:.7}
@@ -941,7 +948,7 @@ function parseGpif(xml){
               pts.push([d(bp("BendDestinationOffset"), 100), d(bp("BendDestinationValue"), 0)]);
               bd = pts.sort((a, b) => a[0] - b[0]).map(([o, v]) => [o / 100, v / 50]);   // offset: fraction of note; value: semitones (100 = whole tone)
             }
-            ev.push({t, dur, s:st, f, n:tr.tuning[st] + f, bar:bi, bd});
+            ev.push({t, dur, s:st, f, n:tr.tuning[st] + f, bar:bi, bd, ho:!!prop(n, "HopoOrigin"), hd:!!prop(n, "HopoDestination"), sl:parseInt(txt(prop(n, "Slide"), "Flags")) || 0});
           }
           t += dur;
         }
@@ -956,7 +963,7 @@ function gpCols(i){
   const out = []; let last = null;
   gp.events[i].forEach(e => {
     if (!last || e.t - last.t > 1e-6){ last = {t:e.t, bar:e.bar, notes:[]}; out.push(last); }
-    last.notes.push({id:nid++, s:e.s, f:e.f, n:e.n, v:90});
+    last.notes.push({id:nid++, s:e.s, f:e.f, n:e.n, v:90, ho:e.ho, hd:e.hd, sl:e.sl, bd:e.bd});
   });
   let ci = 0;
   gp.marks[i].forEach(m => {
@@ -969,7 +976,7 @@ function gpCols(i){
   return out;
 }
 function gpSetTrack(i, keep){
-  gp.cur = i;
+  gp.cur = i; document.documentElement.classList.add("song");
   const tr = gp.tracks[i], key = "From file: " + tr.name;
   if (!TUNINGS[key]){ TUNINGS[key] = tr.tuning; const o = document.createElement("option"); o.textContent = key; $("tuning").appendChild(o); }
   $("tuning").value = key; tuning = tr.tuning; pins.clear();
@@ -983,10 +990,10 @@ function gpSetTrack(i, keep){
 }
 let gpPos = 0, gpWas = false;
 const PAGE = 4; let songPage = -1, songLay = null;
-function headTo(x){ const h = $("tabHead"), g = $("tabHeadG"); if (h){ h.setAttribute("x", x - 1.5); g.setAttribute("x", x - 9); } }
+function headTo(x){ const h = $("tabHead"), g = $("tabHeadG"); if (!h) return; h.style.display = g.style.display = x < 0 ? "none" : ""; if (x >= 0){ h.setAttribute("x", x - 1.5); g.setAttribute("x", x - 9); } }
 function songHeadX(pos){
   const L = songLay; if (!L) return 0;
-  const bi = gpBarAt(pos), b = L.bars.find(q => q.i === bi); if (!b) return 0;
+  const bi = gpBarAt(pos), b = L.bars.find(q => q.i === bi); if (!b) return -100;
   const kp = [{t:b.t0, x:b.x + 3}, ...b.cols, {t:b.t1, x:b.x + b.w - 3}];
   for (let k = 0; k < kp.length - 1; k++){
     const a = kp[k], c = kp[k + 1];
@@ -995,7 +1002,7 @@ function songHeadX(pos){
   return b.x;
 }
 function renderSong(){
-  const n = tuning.length, H = (n - 1) * LH + TTOP * 2, y = s => TTOP + (n - 1 - s) * LH;
+  const n = tuning.length, TT = 40, H = (n - 1) * LH + TT + 28, y = s => TT + (n - 1 - s) * LH;
   const W = Math.max(320, ($("tabScroll").clientWidth || 700) - 6), names = $("tabNames"), sv = $("tabSvg");
   names.innerHTML = ""; sv.innerHTML = "";
   names.setAttribute("width", 40); names.setAttribute("height", H); sv.setAttribute("width", W); sv.setAttribute("height", H);
@@ -1006,7 +1013,7 @@ function renderSong(){
   }
   if (!gp){ songLay = null; return; }
   if (songPage < 0) songPage = Math.floor(gpBarAt(gpPos) / PAGE);
-  const nb = gp.starts.length, bars = [];
+  const nb = gp.starts.length, bars = [], pl = [];
   for (let i = songPage * PAGE; i < Math.min(nb, songPage * PAGE + PAGE); i++){
     const cols = tab.filter(c => c.bar === i); let last = "", cw = 0;
     cols.forEach(c => { if (c.chord && c.chord !== last) cw += c.chord.length * 8 + 12; if (c.chord) last = c.chord; });
@@ -1017,10 +1024,10 @@ function renderSong(){
     b.x = x; b.w = avail * b.need / tot; x += b.w;
     const pad = 12, step = (b.w - pad * 2) / Math.max(1, b.cols.length), fs = Math.max(10, Math.min(14, step * .7)), rw = Math.max(15, Math.min(28, step - 3)); let lastChord = "";
     el("line", {x1:b.x, x2:b.x, y1:y(n - 1) - 6, y2:y(0) + 6, stroke:"var(--dim)", "stroke-width":1.5}, sv);
-    const bt = el("text", {x:b.x + 3, y:12, fill:"var(--dim)", "font-size":10}, sv); bt.textContent = b.i + 1;
+    const bt = el("text", {x:b.x + 3, y:10, fill:"var(--dim)", "font-size":10}, sv); bt.textContent = b.i + 1;
     b.cols = b.cols.map((col, k) => {
       const cx = b.x + pad + (k + .5) * step;
-      if (col.chord && col.chord !== lastChord){ const ct = el("text", {x:cx - 8, y:25, fill:"var(--accent)", "font-size":13, "font-weight":700, "pointer-events":"none"}, sv); ct.textContent = col.chord; }
+      if (col.chord && col.chord !== lastChord){ const ct = el("text", {x:cx - 8, y:24, fill:"var(--accent)", "font-size":13, "font-weight":700, "pointer-events":"none"}, sv); ct.textContent = col.chord; }
       if (col.chord) lastChord = col.chord;
       col.notes.forEach(nt => {
         if (nt.s >= n) return;
@@ -1028,17 +1035,67 @@ function renderSong(){
         el("rect", {x:cx - rw / 2, y:y(nt.s) - 10, width:rw, height:20, rx:5, fill:"var(--panel)"}, g);
         const t = el("text", {x:cx, y:y(nt.s) + 5, "text-anchor":"middle", fill:"var(--ink)", "font-size":fs, "font-weight":700}, g);
         t.textContent = nt.f;
+        pl.push({s:nt.s, f:nt.f, x:cx, rw, ho:nt.ho, hd:nt.hd, sl:nt.sl, bd:nt.bd});
       });
       return {x:cx, t:col.t};
     });
   });
   const last = bars[bars.length - 1]; if (last) el("line", {x1:last.x + last.w, x2:last.x + last.w, y1:y(n - 1) - 6, y2:y(0) + 6, stroke:"var(--dim)", "stroke-width":1.5}, sv);
+  // techniques: hammer-on / pull-off arcs, slides, bends
+  const nextOn = (p, pred) => { for (let k = pl.indexOf(p) + 1; k < pl.length; k++) if (pl[k].s === p.s && (!pred || pred(pl[k]))) return pl[k]; return null; };
+  const ln = (x1, y1, x2, y2, c, w) => el("line", {x1, y1, x2, y2, stroke:c || "var(--ink)", "stroke-width":w || 1.8, "stroke-linecap":"round", "pointer-events":"none"}, sv);
+  pl.forEach(p => {
+    const yy = y(p.s), hw = p.rw / 2;
+    if (p.ho){ const q = nextOn(p, q => q.hd);
+      if (q){ const mx = (p.x + q.x) / 2, ty = yy - 13;
+        el("path", {d:"M" + p.x + " " + ty + " Q" + mx + " " + (ty - 10) + " " + q.x + " " + ty, fill:"none", stroke:"var(--accent)", "stroke-width":1.6, "pointer-events":"none"}, sv);
+        const ht = el("text", {x:mx, y:ty - 8, "text-anchor":"middle", fill:"var(--accent)", "font-size":10, "font-weight":700, "pointer-events":"none"}, sv); ht.textContent = q.f > p.f ? "H" : "P"; } }
+    if (p.sl & 3){ const q = nextOn(p);
+      if (q){ let x1 = p.x + hw - 2, x2 = q.x - hw + 2; if (x2 - x1 < 8){ x1 = p.x + 4; x2 = q.x - 4; } const up = q.f > p.f; ln(x1, yy + (up ? 6 : -6), x2, yy + (up ? -6 : 6)); } }
+    if (p.sl & 4) ln(p.x + hw + 1, yy - 5, p.x + hw + 10, yy + 6);
+    if (p.sl & 8) ln(p.x + hw + 1, yy + 6, p.x + hw + 10, yy - 5);
+    if (p.sl & 16) ln(p.x - hw - 10, yy + 6, p.x - hw - 1, yy - 5);
+    if (p.sl & 32) ln(p.x - hw - 10, yy - 5, p.x - hw - 1, yy + 6);
+    if (p.bd){
+      const peak = Math.max(...p.bd.map(v => v[1])), fin = p.bd[p.bd.length - 1][1];
+      if (peak > 0.1){
+        const lab = {0.5:"¼", 1:"½", 2:"full", 3:"1½", 4:"2"}[peak] || (Math.round(peak * 50) / 100).toString();
+        ln(p.x, yy - 11, p.x, yy - 24, "var(--accent)", 1.8);
+        el("polygon", {points:(p.x - 3.5) + "," + (yy - 20) + " " + p.x + "," + (yy - 27) + " " + (p.x + 3.5) + "," + (yy - 20), fill:"var(--accent)", "pointer-events":"none"}, sv);
+        const bl = el("text", {x:p.x, y:yy - 30, "text-anchor":"middle", fill:"var(--accent)", "font-size":10, "font-weight":700, "pointer-events":"none"}, sv); bl.textContent = lab;
+        if (fin < peak - 0.2){
+          el("line", {x1:p.x + 9, y1:yy - 24, x2:p.x + 9, y2:yy - 13, stroke:"var(--accent)", "stroke-width":1.5, "stroke-dasharray":"3 2", "pointer-events":"none"}, sv);
+          el("polygon", {points:(p.x + 5.5) + "," + (yy - 17) + " " + (p.x + 9) + "," + (yy - 10) + " " + (p.x + 12.5) + "," + (yy - 17), fill:"var(--accent)", "pointer-events":"none"}, sv);
+        }
+      }
+    }
+  });
   songLay = {bars};
   el("rect", {id:"tabHeadG", x:0, y:2, width:18, height:H - 4, rx:9, fill:"var(--hit)", opacity:.16, "pointer-events":"none"}, sv);
   el("rect", {id:"tabHead", x:0, y:2, width:3, height:H - 4, rx:1.5, fill:"var(--hit)", "pointer-events":"none"}, sv);
   headTo(songHeadX(gpPos));
 }
+let swipeBlock = false, lastBrowse = 0;
+function tabBrowse(d){
+  if (!gp || !liveTab || gpTimer || gpCI) return;
+  const np = Math.max(0, Math.min(Math.floor((gp.starts.length - 1) / PAGE), songPage + d));
+  if (np === songPage) return; songPage = np; renderSong();
+}
+{
+  const wrap = document.querySelector("#tabpanel .tabwrap"), pv = document.createElement("button"), nx = document.createElement("button");
+  pv.id = "pgPrev"; nx.id = "pgNext"; pv.className = nx.className = "pgBtn"; pv.textContent = "‹"; nx.textContent = "›"; pv.title = "Previous 4 bars"; nx.title = "Next 4 bars";
+  pv.onclick = () => tabBrowse(-1); nx.onclick = () => tabBrowse(1); wrap.append(pv, nx);
+  $("tabScroll").addEventListener("wheel", e => {
+    if (!liveTab || gpTimer || gpCI) return; e.preventDefault();
+    if (Date.now() - lastBrowse < 220) return; lastBrowse = Date.now();
+    tabBrowse((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1);
+  }, {passive:false});
+  let sx = null;
+  $("tabScroll").addEventListener("pointerdown", e => { sx = e.clientX; });
+  $("tabScroll").addEventListener("pointerup", e => { if (sx !== null && Math.abs(e.clientX - sx) > 50){ swipeBlock = true; tabBrowse(e.clientX < sx ? 1 : -1); } sx = null; });
+}
 function songClick(ev){
+  if (swipeBlock){ swipeBlock = false; return; }
   const L = songLay; if (!L || !gp) return;
   const x = ev.clientX - $("tabSvg").getBoundingClientRect().left, b = L.bars.find(q => x >= q.x && x < q.x + q.w) || L.bars[L.bars.length - 1]; if (!b) return;
   let t = b.t0, bd = 1e9; b.cols.forEach(c => { const d = Math.abs(c.x - x); if (d < bd){ bd = d; t = c.t; } });
@@ -1070,7 +1127,7 @@ function gpSound(n, dur){
 }
 function gpStop(){
   clearInterval(gpTimer); gpTimer = 0; if (gpAudio) gpAudio.pause(); gpBends.length = 0;
-  $("gpPlay").textContent = "▶ Play"; $("tl").classList.remove("playing"); clearTimeout(gpCI); gpCI = 0;
+  $("gpPlay").textContent = "▶ Play"; $("tl").classList.remove("playing"); document.documentElement.classList.remove("playing"); clearTimeout(gpCI); gpCI = 0;
   releaseAll(); active.clear(); held.clear(); draw();
 }
 function gpSec(p){ const T = gp.tmap; let i = T.P.length - 1; while (i > 0 && T.P[i] > p) i--; return T.S[i] + (p - T.P[i]) * 240 / T.B[i]; }
@@ -1117,7 +1174,7 @@ function gpRun(){
   let trk = gp.cur, ev = gp.events[trk]; const sp = +$("gpSpeed").value, s0 = gpSec(gpPos), t0 = performance.now() - s0 / sp * 1000, endS = gpSec(gp.len);
   let i = ev.findIndex(e => e.t >= gpPos - 1e-6); if (i < 0) i = ev.length;
   if (gpAudio){ gpAudio.playbackRate = sp; gpAudio.currentTime = Math.max(0, s0 + gpOff); gpAudio.play().catch(() => {}); }
-  $("gpPlay").textContent = "⏸ Pause"; $("tl").classList.add("playing");
+  $("gpPlay").textContent = "⏸ Pause"; $("tl").classList.add("playing"); document.documentElement.classList.add("playing");
   gpTimer = setInterval(() => {
     const song = gpAudio ? gpAudio.currentTime - gpOff : (performance.now() - t0) / 1000 * sp, pos = gpPosAt(song);
     if (trk !== gp.cur){ trk = gp.cur; ev = gp.events[trk]; i = ev.findIndex(e => e.t >= pos - 1e-6); if (i < 0) i = ev.length; }
@@ -1132,7 +1189,7 @@ function gpRun(){
   }, 15);
 }
 $("gpSpeed").addEventListener("change", () => { if (!gp) return; if (gpTimer){ gpStop(); gpPlay(); } else gpShow(gpPos); });
-$("gpLive").onclick = () => { if (!liveTab) return; if (gpTimer) gpStop(); tab = liveTab; liveTab = null; recOn = false; selId = null; renderTab(false); };
+$("gpLive").onclick = () => { if (!liveTab) return; if (gpTimer) gpStop(); tab = liveTab; liveTab = null; document.documentElement.classList.remove("song"); recOn = false; selId = null; renderTab(false); };
 $("trailSel").onchange = e => { trailMs = +e.target.value; draw(); };
 $("gpLoad").onclick = () => $("gpFile").click();
 async function gpOpen(buf, label, audioUrl, defOff){
@@ -1148,7 +1205,7 @@ async function gpOpen(buf, label, audioUrl, defOff){
     $("gpTrack").disabled = $("gpPlay").disabled = $("gpStart").disabled = false;
     gpBM = null; bmLabel(); $("gpStopB").disabled = $("bmBtn").disabled = false;
     const it = lib.find(q => q.name === label), st = starsOf(it || {name:label});
-    $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · " + "★".repeat(st) : "");
+    $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · Level " + st : "");
     $("gpTitle").textContent = label.replace(/\s*\++\s*$/, "").replace(" - ", " · ");
     gpSetTrack(0);
   }catch(err){
@@ -1172,7 +1229,7 @@ function libRender(){
   [1, 2, 3, 4, 5, 0].forEach(st => {
     const items = hit.filter(x => starsOf(x) === st); if (!items.length) return;
     const h = document.createElement("div"); h.className = "libHead";
-    h.textContent = (st ? "★".repeat(st) + "  " + st + (st === 1 ? " star" : " stars") : "Unrated") + " · " + items.length; L.appendChild(h);
+    h.textContent = (st ? "★".repeat(st) + "  Level " + st : "Unrated") + " · " + items.length; L.appendChild(h);
     items.forEach(x => {
       const b = document.createElement("button"), nm = document.createElement("span"), ct = document.createElement("span");
       b.className = "libItem"; ct.className = "libCat"; ct.textContent = catOf2(x);
@@ -1246,7 +1303,16 @@ $("tpRight").append(bmB, ciL, $("gpSpeed").parentElement, $("gpTrack"));
 const topRow = document.createElement("div"); topRow.id = "topRow";
 const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab</b><small>by Merritt Gant</small>";
 const dot2 = document.createElement("i"); dot2.id = "topDot"; dot2.title = "MIDI status";
-topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), dot2);
+const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗 Share"; shareB.title = "Share a link to this exercise";
+shareB.onclick = () => {
+  if (!gp || !lib.some(q => q.name === gp.name)) return;
+  const url = location.href.split("#")[0].split("?")[0] + "#ex=" + encodeURIComponent(gp.name), old = $("gpInfo").textContent;
+  const done = () => { $("gpInfo").textContent = "Link copied"; setTimeout(() => { $("gpInfo").textContent = old; }, 1800); };
+  if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.share({title:"FretLab · " + $("gpTitle").textContent, url}).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url));
+  else prompt("Copy this link:", url);
+};
+topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), dot2, shareB);
 const hint = document.createElement("div"); hint.id = "rotateHint"; hint.textContent = "↻ Turn your phone sideways for the best view";
 document.body.prepend(topRow); document.body.prepend(hint);
 $("gpStart").textContent = "⏮ Start";
@@ -1285,6 +1351,8 @@ addEventListener("keydown", e => {
   const ui = document.documentElement.classList.contains("showtop");
   if (e.code === "Space"){ e.preventDefault(); gpPlay(); }
   else if (e.key === "Escape" && !ui){ gpStop(); gpShow(gpHome()); }
+  else if (e.key === "ArrowRight" && !ui){ tabBrowse(1); }
+  else if (e.key === "ArrowLeft" && !ui){ tabBrowse(-1); }
 });
 addEventListener("keyup", e => { if (e.code === "Space" && !typing(e)) e.preventDefault(); });
 $("syncSave").onclick = () => {
@@ -1303,8 +1371,8 @@ setInterval(() => {
   $("topDot").style.display = midiAccess ? "inline-block" : "none"; $("topDot").className = $("mlDot").className;
   $("mlTxt").textContent = !midiAccess ? (midiErr || "MIDI: not started") : !ports ? "MIDI: no devices" : "MIDI: " + rate + "/s · last note " + (midiNote ? midiNote + " " + Math.round((now - midiNoteT) / 1000) + "s ago" : "none yet") + chInfo;
 }, 500);
-$("libVer").textContent = "Build 13 · 29 Nov 2026";
-addEventListener("error", e => { $("libVer").textContent = "Build 13 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
+$("libVer").textContent = "Build 14 · 29 Nov 2026";
+addEventListener("error", e => { $("libVer").textContent = "Build 14 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
 $("pinbar").remove();   // everything it held now lives in the transport row or the H settings panel
 function initMidiMaybe(){
   if (window.top !== window.self || !navigator.requestMIDIAccess) return;   // embedded (Wix) or unsupported: no MIDI
