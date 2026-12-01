@@ -154,6 +154,13 @@
   "audio": "Scales - minor - Position I ++.m4a"
  },
  {
+  "name": "Scales - Modes +++",
+  "category": "Scales",
+  "stars": 2,
+  "gp": "Scales - Modes +++.gp",
+  "audio": "Scales - Modes +++.m4a"
+ },
+ {
   "name": "Scales - Open Major ++",
   "category": "Scales",
   "stars": 2,
@@ -208,6 +215,13 @@
   "stars": 2,
   "gp": "Scales - Sequence - Pentatonic III - E minor - ++.gp",
   "audio": "Scales - Sequence - Pentatonic III - E minor - ++.m4a"
+ },
+ {
+  "name": "Scales - Sequence - Pentatonic IV - A minor +++",
+  "category": "Scales",
+  "stars": 2,
+  "gp": "Scales - Sequence - Pentatonic IV - A minor +++.gp",
+  "audio": "Scales - Sequence - Pentatonic IV - A minor +++.m4a"
  },
  {
   "name": "Scales - Six Note Picked ++",
@@ -273,6 +287,13 @@
   "audio": "Technique - Picking Sequences ++.m4a"
  },
  {
+  "name": "Technique - Picking Sequences II - 3 Note [P]+++",
+  "category": "Technique",
+  "stars": 2,
+  "gp": "Technique - Picking Sequences II - 3 Note [P]+++.gp",
+  "audio": "Technique - Picking Sequences II - 3 Note [P]+++.mp3"
+ },
+ {
   "name": "Technique - Tapping I ++",
   "category": "Technique",
   "stars": 2,
@@ -297,6 +318,7 @@
   "name": "Chords - Walking Bass G Major +++",
   "category": "Chords",
   "stars": 3,
+  "offset": 2,
   "gp": "Chords - Walking Bass G Major +++.gp",
   "audio": "Chords - Walking Bass G Major +++.mp3"
  },
@@ -306,6 +328,14 @@
   "stars": 3,
   "gp": "Blues - Acoustic - E +++.gp",
   "audio": "Blues - Acoustic - E +++.mp3"
+ },
+ {
+  "name": "Blues - Acoustic - E ++++",
+  "category": "Blues",
+  "stars": 3,
+  "offset": 0.5,
+  "gp": "Blues - Acoustic - E ++++.gp",
+  "audio": "Blues - Acoustic - E ++++.mp3"
  },
  {
   "name": "Blues - Acoustic - G +++",
@@ -371,6 +401,13 @@
   "audio": "Scales - Harmony I +++.mp3"
  },
  {
+  "name": "Scales - Major Pattern ++++",
+  "category": "Scales",
+  "stars": 3,
+  "gp": "Scales - Major Pattern ++++.gp",
+  "audio": "Scales - Major Pattern ++++.m4a"
+ },
+ {
   "name": "Scales - minor - Position IV +++",
   "category": "Scales",
   "stars": 3,
@@ -378,25 +415,11 @@
   "audio": "Scales - minor - Position IV +++.m4a"
  },
  {
-  "name": "Scales - Modes +++",
-  "category": "Scales",
-  "stars": 3,
-  "gp": "Scales - Modes +++.gp",
-  "audio": "Scales - Modes +++.m4a"
- },
- {
   "name": "Scales - Pentatonic - Sliding +++",
   "category": "Scales",
   "stars": 3,
   "gp": "Scales - Pentatonic - Sliding +++.gp",
   "audio": "Scales - Pentatonic - Sliding +++.m4a"
- },
- {
-  "name": "Scales - Sequence - Pentatonic IV - A minor +++",
-  "category": "Scales",
-  "stars": 3,
-  "gp": "Scales - Sequence - Pentatonic IV - A minor +++.gp",
-  "audio": "Scales - Sequence - Pentatonic IV - A minor +++.m4a"
  },
  {
   "name": "Scales - Six Note - Legatto +++",
@@ -409,22 +432,9 @@
   "name": "Licks - Pentatonic Connection +++",
   "category": "Licks",
   "stars": 3,
+  "offset": 4,
   "gp": "Licks - Pentatonic Connection +++.gp",
   "audio": "Licks - Pentatonic Connection +++.m4a"
- },
- {
-  "name": "Licks - Pentatonic I +++",
-  "category": "Licks",
-  "stars": 3,
-  "gp": "Licks - Pentatonic I +++.gp",
-  "audio": "Licks - Pentatonic I +++.m4a"
- },
- {
-  "name": "Licks - Pentatonic II +++",
-  "category": "Licks",
-  "stars": 3,
-  "gp": "Licks - Pentatonic II +++.gp",
-  "audio": "Licks - Pentatonic II +++.m4a"
  },
  {
   "name": "Triads - 3 octave - minor +++",
@@ -460,13 +470,6 @@
   "stars": 3,
   "gp": "Technique - Arpeggio Picked - Etude +++.gp",
   "audio": "Technique - Arpeggio Picked - Etude +++.m4a"
- },
- {
-  "name": "Technique - Neo Classical - Skipping +++",
-  "category": "Technique",
-  "stars": 3,
-  "gp": "Technique - Neo Classical - Skipping +++.gp",
-  "audio": "Technique - Neo Classical - Skipping +++.m4a"
  },
  {
   "name": "Technique - Pentatonic - String Skipping +++",
@@ -511,13 +514,6 @@
   "audio": "Technique - Picking Sequences I - 3 Note[P]+++.mp3"
  },
  {
-  "name": "Technique - Picking Sequences II - 3 Note [P]+++",
-  "category": "Technique",
-  "stars": 3,
-  "gp": "Technique - Picking Sequences II - 3 Note [P]+++.gp",
-  "audio": "Technique - Picking Sequences II - 3 Note [P]+++.mp3"
- },
- {
   "name": "Technique - Pull Off Open String- Metal +++",
   "category": "Technique",
   "stars": 3,
@@ -535,6 +531,7 @@
   "name": "Technique - String Skipping II - Etude +++",
   "category": "Technique",
   "stars": 3,
+  "offset": -1.7,
   "gp": "Technique - String Skipping II - Etude +++.gp",
   "audio": "Technique - String Skipping II - Etude +++.m4a"
  },
@@ -581,13 +578,6 @@
   "audio": "Chords - Multi voicing ++++.wav"
  },
  {
-  "name": "Blues - Acoustic - E ++++",
-  "category": "Blues",
-  "stars": 4,
-  "gp": "Blues - Acoustic - E ++++.gp",
-  "audio": "Blues - Acoustic - E ++++.mp3"
- },
- {
   "name": "Blues - Boogie Shuffle - E ++++",
   "category": "Blues",
   "stars": 4,
@@ -598,15 +588,9 @@
   "name": "Scales - Harmonic minor sequence ++++",
   "category": "Scales",
   "stars": 4,
+  "tempoDelay": 1,
   "gp": "Scales - Harmonic minor sequence ++++.gp",
   "audio": "Scales - Harmonic minor sequence ++++.m4a"
- },
- {
-  "name": "Scales - Major Pattern ++++",
-  "category": "Scales",
-  "stars": 4,
-  "gp": "Scales - Major Pattern ++++.gp",
-  "audio": "Scales - Major Pattern ++++.m4a"
  },
  {
   "name": "Scales - minor Pattern - A ++++",
@@ -665,6 +649,21 @@
   "audio": "Licks - Pentatonic Flat Five I ++++.m4a"
  },
  {
+  "name": "Licks - Pentatonic I +++",
+  "category": "Licks",
+  "stars": 4,
+  "offset": 2.5,
+  "gp": "Licks - Pentatonic I +++.gp",
+  "audio": "Licks - Pentatonic I +++.m4a"
+ },
+ {
+  "name": "Licks - Pentatonic II +++",
+  "category": "Licks",
+  "stars": 4,
+  "gp": "Licks - Pentatonic II +++.gp",
+  "audio": "Licks - Pentatonic II +++.m4a"
+ },
+ {
   "name": "Licks - Triad Sliding ++++",
   "category": "Licks",
   "stars": 4,
@@ -696,6 +695,7 @@
   "name": "Technique - Arpeggio Sweep - Etude III ++++",
   "category": "Technique",
   "stars": 4,
+  "offset": 2.5,
   "gp": "Technique - Arpeggio Sweep - Etude III ++++.gp",
   "audio": "Technique - Arpeggio Sweep - Etude III ++++.m4a"
  },
@@ -735,6 +735,13 @@
   "audio": "Technique - Neo Classical - Picking Study II ++++.m4a"
  },
  {
+  "name": "Technique - Neo Classical - Skipping +++",
+  "category": "Technique",
+  "stars": 4,
+  "gp": "Technique - Neo Classical - Skipping +++.gp",
+  "audio": "Technique - Neo Classical - Skipping +++.m4a"
+ },
+ {
   "name": "Technique - Pedal Point ++++",
   "category": "Technique",
   "stars": 4,
@@ -768,13 +775,6 @@
   "stars": 4,
   "gp": "Technique - Picking Sequences V ++++.gp",
   "audio": "Technique - Picking Sequences V ++++.m4a"
- },
- {
-  "name": "Technique - String Skipping - Pentatonic  I ++++",
-  "category": "Technique",
-  "stars": 4,
-  "gp": "Technique - String Skipping - Pentatonic  I ++++.gp",
-  "audio": "Technique - String Skipping - Pentatonic  I ++++.m4a"
  },
  {
   "name": "Scales - Pentatonic Pattern +++++",
@@ -880,6 +880,13 @@
   "stars": 5,
   "gp": "Technique - Bumblebee +++++.gp",
   "audio": "Technique - Bumblebee +++++.m4a"
+ },
+ {
+  "name": "Technique - String Skipping - Pentatonic  I ++++",
+  "category": "Technique",
+  "stars": 5,
+  "gp": "Technique - String Skipping - Pentatonic  I ++++.gp",
+  "audio": "Technique - String Skipping - Pentatonic  I ++++.m4a"
  },
  {
   "name": "Technique - String Skipping - Pentatonic Flat Five II +++++",
