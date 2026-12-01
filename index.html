@@ -114,7 +114,7 @@ html.song #tabBar{display:block}
 html.playing #tabBar{opacity:.55;pointer-events:none}
 #muteBtn{width:46px;height:44px;padding:0;border-radius:10px;font-size:19px}
 #muteBtn.on{box-shadow:inset 0 0 0 2px var(--hit)}
-#volSl{width:76px;flex:none}#modeBtn{width:140px;margin-left:auto}
+#volSl{width:140px;flex:none}#modeBtn{width:140px;margin-left:auto}
 #gpTime{width:70px;white-space:nowrap}
 #gpTitle{flex:1;min-width:0;font:800 19px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gpInfo{display:inline-block;width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -139,6 +139,7 @@ html.playing .pgBtn{display:none}
 #shareBtn{flex:none;padding:6px 12px;border-radius:8px;font-weight:600}
 #brand{display:flex;flex-direction:column;line-height:1.05;flex:none;margin-right:4px}
 #brand b{font:800 21px system-ui;letter-spacing:.02em}
+#brand .rev{font:700 10px system-ui;opacity:.55;margin-left:7px;letter-spacing:.04em;vertical-align:super}
 #brand small{font:600 10px system-ui;opacity:.7}
 #topDot{display:none;flex:none;width:10px;height:10px;border-radius:50%;background:#888}
 #topDot.ok{background:#2cff72;box-shadow:0 0 8px #2cff72}
@@ -152,8 +153,10 @@ html.playing .pgBtn{display:none}
   .tbtn{min-width:62px;height:36px;padding:0 8px;font-size:13px}
   #gpPlay{min-width:92px;height:40px;font-size:15px}
   #loopBtn{width:84px;padding:6px 6px;font-size:13px}#srcSel{width:104px;font-size:13px}
-  #volSl{width:60px}#muteBtn{width:38px;height:36px;font-size:16px}
+  #volSl{width:96px}#muteBtn{width:38px;height:36px;font-size:16px}
   #bmBtn{width:112px}#modeBtn{width:116px}
+  #partsBtn{padding:6px 8px;font-size:13px}#gpTrack{width:110px !important}#gpSpeed{width:96px}
+  .libItem{padding:7px 8px}
   #gpTime{width:96px;font-size:13px}
   #tl{height:40px;margin:22px 0 4px}
   .tabpanel{margin-top:6px}
@@ -179,12 +182,20 @@ html.playing .pgBtn{display:none}
 #mlDot.idle{background:#ffb020}
 #mlDot.off{background:#ff4d4d}
 @keyframes tfade{from{opacity:.45}to{opacity:0}}
+@keyframes tdye{0%{opacity:.85;transform:scale(.55) rotate(0)}100%{opacity:0;transform:scale(1.9) rotate(200deg)}}
+@keyframes thue{from{filter:hue-rotate(0)}to{filter:hue-rotate(360deg)}}
+.tdye{opacity:0;transform-box:fill-box;transform-origin:center;mix-blend-mode:screen;animation-name:tdye,thue;animation-timing-function:ease-out,linear;animation-fill-mode:forwards,none;animation-iteration-count:1,infinite}
+.tyeorb{animation:thue .9s linear infinite}
 .tdot{opacity:0;animation-name:tfade;animation-timing-function:linear;animation-fill-mode:forwards}
 #libDlg{background:#10151c;color:#e8eef5;border:1px solid #2c3a4a;border-radius:14px;width:min(560px,92vw);max-height:80vh;padding:16px}
 #libDlg::backdrop{background:rgba(0,0,0,.6)}
 #libList{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh;margin-top:10px}
-.libItem{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:9px 12px}
-.libCat{flex:none;font:700 11px system-ui;opacity:.6;text-transform:uppercase;letter-spacing:.06em}
+.libItem{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;width:100%}
+.libCat{flex:none;width:76px;font:700 11px system-ui;opacity:.6;text-transform:uppercase;letter-spacing:.06em}
+.libNm{flex:1;min-width:0}
+.libSt{flex:none;font-size:12px;color:#ffd35a;letter-spacing:1px;min-width:56px;text-align:right}
+.libPt{flex:none;font:600 11px system-ui;opacity:.6;min-width:50px;text-align:right}
+.libItem.cur{background:rgba(0,229,200,.16);box-shadow:inset 3px 0 0 var(--hit,#00e5c8);font-weight:700}
 .libHead{position:sticky;top:0;z-index:1;background:#10151c;font:800 12px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#8fe3ff;padding:10px 4px 4px;border-bottom:1px solid #2c3a4a}
 #quiz.on{border-color:var(--quiz);color:var(--quiz);box-shadow:0 0 10px color-mix(in srgb,var(--quiz) 40%,transparent)}
 </style>
@@ -228,8 +239,8 @@ html.playing .pgBtn{display:none}
   
   <span class="grp keep" id="gpTime"></span>
   <button id="gpLive" disabled title="Go back to the tab you recorded by playing">↩ Live tab</button>
-  <label class="keep">Speed <select id="gpSpeed"><option value="0.75">75%</option><option value="0.9">90%</option><option value="1" selected>100%</option></select></label>
-  <label>Trail <select id="trailSel"><option value="0">Off</option><option value="800" selected>Short</option><option value="1500">Medium</option><option value="3000">Long</option></select></label>
+  <label class="keep">Speed <select id="gpSpeed"><option value="0.5">50% ♪</option><option value="0.75">75%</option><option value="0.9">90%</option><option value="1" selected>100%</option></select></label>
+  <label>Trail <select id="trailSel"><option value="0">Off</option><option value="300" selected>Short</option><option value="700">Medium</option><option value="1400">Long</option><option value="tye">🌈 Tie-dye</option></select></label>
   <label>Sync <input type="number" id="gpOff" step="0.01" value="0" style="width:72px" onkeydown="event.stopPropagation()" title="Seconds. Positive = audio starts later than the tab"> s</label>
   <button id="syncSave" title="Download library.json with your sync nudges, to upload to GitHub">⬇ Save sync</button>
   <button id="libBtn" class="keep">📚 Library</button>
@@ -275,12 +286,14 @@ html.playing .pgBtn{display:none}
     <input id="libQ" type="search" placeholder="Search exercises…" style="flex:1" onkeydown="event.stopPropagation()">
     <button id="libDir" title="Pick a folder of .gp + audio files on this computer">📁 Local folder</button>
     <button id="libSave" title="Download library.json for hosting" hidden>⬇ library.json</button>
+    <button id="libGrp" title="Group the list by level or by category">By level</button>
     <button id="libX">✕</button>
   </div>
   <div id="libList"></div>
   <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
+const REV = 18;
 const TUNINGS = {
   "Standard (E A D G B E)":[40,45,50,55,59,64],
   "Drop D":[38,45,50,55,59,64],
@@ -301,7 +314,7 @@ let tuning = TUNINGS["Standard (E A D G B E)"];
 const active = new Map();
 const held = new Set();
 let sustain = false;
-let midiAccess = null, quiz = false, liveTab = null, gpCol = 0, gpAudio = null, gpOff = 0, gpKey = "", lib = [], trail = [], trailMs = 800, curPick = "", gpBM = null, gpCI = 0, midiTried = false, midiN = 0, midiLast = 0, midiNote = "", midiNoteT = 0, midiErr = "", midiCh = {};
+let midiAccess = null, quiz = false, liveTab = null, gpCol = 0, gpAudio = null, gpOff = 0, gpKey = "", lib = [], trail = [], trailMs = 300, trailTye = false, curPick = "", gpBM = null, gpCI = 0, midiTried = false, midiN = 0, midiLast = 0, midiNote = "", midiNoteT = 0, midiErr = "", midiCh = {};
 
 // Geometry (canvas is 1500 wide; height follows the window)
 const CW = 1500, X0 = 115, W = 1320;
@@ -428,7 +441,10 @@ function draw(){
   }
   if (trailMs){
     const now = performance.now(); trail = trail.filter(q => now - q.t < trailMs);
-    for (const q of trail) el("circle", {cx:X(bentX(q.f, 0)), cy:sy(q.s), r:Math.max(11, Math.min(26, gap * 0.28)) + 2, fill: quiz ? "var(--quiz)" : (q.part >= 0 ? PCOL[q.part % PCOL.length] : "var(--hit)"), class:"tdot",
+    if (trailTye) for (const q of trail){
+      const cx = X(bentX(q.f, 0)), cy = sy(q.s), r0 = Math.max(11, Math.min(26, gap * 0.28)), h = (q.t / 7 + q.f * 29 + q.s * 61) % 360, ag = Math.round(now - q.t);
+      [[2.7, 0, 5], [2.0, 70, 6], [1.4, 150, 7], [.85, 220, 0]].forEach(([k, dh, w], j) => el("circle", {cx, cy, r:r0 * k, fill: w ? "none" : "hsl(" + (h + dh) % 360 + ",100%,60%)", stroke:"hsl(" + (h + dh) % 360 + ",100%,62%)", "stroke-width":w, class:"tdye", style:`animation-duration:${trailMs}ms,${900 + j * 350}ms;animation-delay:-${ag}ms,-${ag}ms`, "pointer-events":"none"}));
+    } else for (const q of trail) el("circle", {cx:X(bentX(q.f, 0)), cy:sy(q.s), r:Math.max(11, Math.min(26, gap * 0.28)) + 2, fill: quiz ? "var(--quiz)" : (q.part >= 0 ? PCOL[q.part % PCOL.length] : "var(--hit)"), class:"tdot",
       style:`animation-duration:${trailMs}ms;animation-delay:-${Math.round(now - q.t)}ms`, "pointer-events":"none"});
   }
   for (const e of active.values()){
@@ -439,10 +455,10 @@ function draw(){
       const pc = e.part >= 0 ? PCOL[e.part % PCOL.length] : null;
       const r = (Math.max(11, Math.min(26, gap * 0.28)) + vel / 127 * 5) * (pc ? .86 : 1), fs = Math.max(12, r * 0.85);
       if (glowOn){
-        el("circle", {cx, cy, r:r + 8, fill: quiz ? "var(--quiz)" : (pc || "var(--hit)"), opacity:.55, filter:"url(#fGlow)", "pointer-events":"none"});
+        el("circle", {cx, cy, r:r + 8, fill: quiz ? "var(--quiz)" : (pc || "var(--hit)"), opacity:.55, filter:"url(#fGlow)", class: trailTye ? "tyeorb" : "", "pointer-events":"none"});
         el("circle", {cx, cy, r:r + 4, fill:"none", stroke:"var(--ring)", "stroke-width":2, class:"ring", "pointer-events":"none"});
       }
-      el("circle", {cx, cy, r, fill: quiz ? "url(#gQuiz)" : (pc || "url(#gHit)"), class: quiz ? "qpulse" : "", stroke: pc ? "#fff" : "var(--ring)", "stroke-width":2, "pointer-events":"none"});
+      el("circle", {cx, cy, r, fill: quiz ? "url(#gQuiz)" : (pc || "url(#gHit)"), class: quiz ? "qpulse" : (trailTye && !pc ? "tyeorb" : ""), stroke: pc ? "#fff" : "var(--ring)", "stroke-width":2, "pointer-events":"none"});
       const t = el("text", {x:cx, y:cy + fs * 0.36, "text-anchor":"middle", fill:"var(--hit-ink)", "font-size":fs, "font-weight":700, "pointer-events":"none"});
       if (quiz) t.remove(); else t.textContent = labelFor(note, f, e);
     }
@@ -1239,7 +1255,7 @@ function partEv(tr){   // another track's notes, re-placed on the current neck w
   return gp.pev[key] = out;
 }
 function gpRun(){
-  const sp = +$("gpSpeed").value, au = !!(gpAudio && gpSrc !== "notes"), s0 = gpSec(gpPos), endS = gpSec(gp.len); let t0 = performance.now() - s0 / sp * 1000;
+  const sp = +$("gpSpeed").value, au = !!(gpAudio && gpSrc !== "notes" && sp >= 0.7), s0 = gpSec(gpPos), endS = gpSec(gp.len); let t0 = performance.now() - s0 / sp * 1000;
   let sig = "", PL = [];
   const build = pos => {
     sig = gp.cur + "|" + [...gpParts].join();
@@ -1274,7 +1290,7 @@ function gpRun(){
 }
 $("gpSpeed").addEventListener("change", () => { if (!gp) return; if (gpTimer){ gpStop(); gpPlay(); } else gpShow(gpPos); });
 $("gpLive").onclick = () => { if (!liveTab) return; if (gpTimer) gpStop(); tab = liveTab; liveTab = null; document.documentElement.classList.remove("song"); recOn = false; selId = null; renderTab(false); };
-$("trailSel").onchange = e => { trailMs = +e.target.value; draw(); };
+$("trailSel").onchange = e => { trailTye = e.target.value === "tye"; trailMs = trailTye ? 2800 : +e.target.value; draw(); };
 $("gpLoad").onclick = () => $("gpFile").click();
 async function gpOpen(buf, label, audioUrl, defOff){
   if (gpTimer) gpStop();
@@ -1289,7 +1305,7 @@ async function gpOpen(buf, label, audioUrl, defOff){
     $("gpTrack").disabled = $("gpPlay").disabled = $("gpStart").disabled = false;
     gpBM = null; bmLabel(); loopLabel(); partsUI(); $("gpStopB").disabled = $("bmBtn").disabled = $("loopBtn").disabled = false;
     const it = lib.find(q => q.name === label), st = starsOf(it || {name:label});
-    $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · Level " + st : "");
+    $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · Level " + st : "") + (gp.tracks.length > 1 ? " · " + gp.tracks.length + " parts" : "");
     $("gpTitle").textContent = label.replace(/\s*\++\s*$/, "").replace(" - ", " · ");
     gpSetTrack(0);
   }catch(err){
@@ -1306,24 +1322,30 @@ const catOf = n => { const c = n.split(" - ")[0].trim(); return CATS.includes(c)
 const starsOf = x => x.stars !== undefined ? (x.stars || 0) : Math.min(5, ((x.name.match(/(\+{1,9})\s*$/) || [""])[0].trim().length));
 const catOf2 = x => x.category || catOf(x.name);
 const titleOf = x => { let t = x.name.replace(/\s*\++\s*$/, "").trim(); const c = catOf2(x); if (t.startsWith(c + " - ")) t = t.slice(c.length + 3); return t.replace(/\s{2,}/g, " "); };
+let libGroup = "level"; try{ if (localStorage.getItem("libGroup") === "cat") libGroup = "cat"; }catch(_){}
 function libRender(){
-  const q = $("libQ").value.toLowerCase(), L = $("libList"); L.innerHTML = "";
-  const idx = c => CATS.includes(c) ? CATS.indexOf(c) : 99;
-  const hit = lib.filter(x => x.name.toLowerCase().includes(q)).sort((a, b) => idx(catOf2(a)) - idx(catOf2(b)) || titleOf(a).localeCompare(titleOf(b), undefined, {numeric:true}));
-  [1, 2, 3, 4, 5, 0].forEach(st => {
-    const items = hit.filter(x => starsOf(x) === st); if (!items.length) return;
-    const h = document.createElement("div"); h.className = "libHead";
-    h.textContent = (st ? "★".repeat(st) + "  Level " + st : "Unrated") + " · " + items.length; L.appendChild(h);
+  const q = $("libQ").value.toLowerCase(), L = $("libList"); L.innerHTML = ""; $("libGrp").textContent = libGroup === "cat" ? "By category" : "By level";
+  const idx = c => CATS.includes(c) ? CATS.indexOf(c) : 99, cur = gp && gp.name;
+  const tl = (a, b) => titleOf(a).localeCompare(titleOf(b), undefined, {numeric:true});
+  const hit = lib.filter(x => x.name.toLowerCase().includes(q)).sort(libGroup === "cat" ? (a, b) => idx(catOf2(a)) - idx(catOf2(b)) || (starsOf(a) || 9) - (starsOf(b) || 9) || tl(a, b) : (a, b) => idx(catOf2(a)) - idx(catOf2(b)) || tl(a, b));
+  const groups = libGroup === "cat" ? [...new Set(hit.map(catOf2))].map(c => [c, hit.filter(x => catOf2(x) === c)]) : [1, 2, 3, 4, 5, 0].map(st => [st ? "★".repeat(st) + "  Level " + st : "Unrated", hit.filter(x => starsOf(x) === st)]);
+  groups.forEach(([title, items]) => {
+    if (!items.length) return;
+    const h = document.createElement("div"); h.className = "libHead"; h.textContent = title + " · " + items.length; L.appendChild(h);
     const tot = {}, seen = {}; items.forEach(x => { const k = catOf2(x) + "|" + titleOf(x); tot[k] = (tot[k] || 0) + 1; });
     items.forEach(x => {
-      const b = document.createElement("button"), nm = document.createElement("span"), ct = document.createElement("span"), k = catOf2(x) + "|" + titleOf(x);
-      b.className = "libItem"; ct.className = "libCat"; ct.textContent = catOf2(x); seen[k] = (seen[k] || 0) + 1;
-      nm.textContent = titleOf(x) + (tot[k] > 1 ? " (" + seen[k] + ")" : "") + (x.audio ? "" : "  (tab only)");
-      b.append(nm, ct); b.onclick = () => libPick(x); L.appendChild(b);
+      const b = document.createElement("button"), ct = document.createElement("span"), nm = document.createElement("span"), sr = document.createElement("span"), pt = document.createElement("span"), k = catOf2(x) + "|" + titleOf(x);
+      b.className = "libItem" + (x.name === cur ? " cur" : ""); ct.className = "libCat"; ct.textContent = catOf2(x); seen[k] = (seen[k] || 0) + 1;
+      nm.className = "libNm"; nm.textContent = titleOf(x) + (tot[k] > 1 ? " (" + seen[k] + ")" : "") + (x.audio ? "" : "  (tab only)");
+      sr.className = "libSt"; sr.textContent = "★".repeat(starsOf(x)) || "–";
+      pt.className = "libPt"; pt.textContent = x.parts > 1 ? x.parts + " parts" : ""; pt.title = x.parts > 1 ? "Tab has " + x.parts + " parts (tracks) you can view" : "";
+      b.append(ct, nm, sr, pt); b.onclick = () => libPick(x); L.appendChild(b);
     });
   });
   if (!L.children.length) L.textContent = lib.length ? "No matches." : "No library yet. Put library.json next to this page.";
 }
+$("libGrp").onclick = () => { libGroup = libGroup === "cat" ? "level" : "cat"; try{ localStorage.setItem("libGroup", libGroup); }catch(_){} libRender(); libShowCur(); };
+function libShowCur(){ const c = $("libList").querySelector(".libItem.cur"); if (c) c.scrollIntoView({block:"center"}); }
 async function libPick(x){
   try{ history.replaceState(null, "", "#ex=" + encodeURIComponent(x.name)); }catch(_){}
   $("libDlg").close(); $("gpInfo").textContent = "Loading…";
@@ -1337,7 +1359,7 @@ function libFromHash(){
   libPick(x); return true;
 }
 addEventListener("hashchange", libFromHash);
-$("libBtn").onclick = () => { libRender(); $("libDlg").showModal(); };
+$("libBtn").onclick = () => { libRender(); $("libDlg").showModal(); libShowCur(); };
 $("libX").onclick = () => $("libDlg").close();
 $("libQ").oninput = libRender;
 if (!window.showDirectoryPicker) $("libDir").hidden = true;
@@ -1410,7 +1432,7 @@ loopB.onclick = () => {
   loopLabel(); if (gpLoopOn) loopRestart();
 };
 try{ const v = localStorage.getItem("fbSrc"); if (v === "rec" || v === "both" || v === "notes") gpSrc = v; }catch(_){}
-const srcS = document.createElement("select"); srcS.id = "srcSel"; srcS.title = "What you hear: the recording, the recording plus computer notes, or only computer notes (best for slow practice)";
+const srcS = document.createElement("select"); srcS.id = "srcSel"; srcS.title = "(50% speed always plays computer notes only.) What you hear: the recording, the recording plus computer notes, or only computer notes (best for slow practice)";
 srcS.innerHTML = '<option value="rec">🎧 Recording</option><option value="both">🎧 + ♪ Notes</option><option value="notes">♪ Notes only</option>'; srcS.value = gpSrc;
 srcS.onchange = () => { gpSrc = srcS.value; try{ localStorage.setItem("fbSrc", gpSrc); }catch(_){} if (gpTimer){ gpStop(); gpPlay(true); } };
 $("gpSpeed").parentElement.firstChild.textContent = ""; [...$("gpSpeed").options].forEach(o => { o.textContent = "Speed " + o.textContent; });
@@ -1435,7 +1457,7 @@ addEventListener("pointerdown", ev => { if (!partsP.hidden && !partsP.contains(e
 $("gpTrack").addEventListener("change", () => { partsLabel(); if (!partsP.hidden) partsBuild(); });
 $("tpRight").append(loopB, bmB, ciL, $("gpSpeed").parentElement, srcS, $("gpTrack"), partsB);
 const topRow = document.createElement("div"); topRow.id = "topRow";
-const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab</b><small>by Merritt Gant</small>";
+const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab<span class=\"rev\">rev " + REV + "</span></b><small>by Merritt Gant</small>";
 const dot2 = document.createElement("i"); dot2.id = "topDot"; dot2.title = "MIDI status";
 const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗 Share"; shareB.title = "Share a link to this exercise";
 shareB.onclick = () => {
@@ -1496,7 +1518,7 @@ addEventListener("keydown", e => {
 addEventListener("keyup", e => { if (e.code === "Space" && !typing(e)) e.preventDefault(); });
 $("syncSave").onclick = () => {
   const out = lib.map(x => { let o = x.offset; try{ const v = localStorage.getItem("off:" + x.name); if (v !== null) o = +v; }catch(_){}
-    const r = {name:x.name, category:x.category || catOf(x.name), stars:starsOf(x) || undefined, gp:x.gp, audio:x.audio}; if (o) r.offset = Math.round(o * 1000) / 1000; return r; });
+    const r = {name:x.name, category:x.category || catOf(x.name), stars:starsOf(x) || undefined, gp:x.gp, audio:x.audio}; if (x.parts) r.parts = x.parts; if (x.tempoDelay) r.tempoDelay = x.tempoDelay; if (o) r.offset = Math.round(o * 1000) / 1000; return r; });
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}));
   a.download = "library.json"; a.click();
 };
@@ -1510,8 +1532,8 @@ setInterval(() => {
   $("topDot").style.display = midiAccess ? "inline-block" : "none"; $("topDot").className = $("mlDot").className;
   $("mlTxt").textContent = !midiAccess ? (midiErr || "MIDI: not started") : !ports ? "MIDI: no devices" : "MIDI: " + rate + "/s · last note " + (midiNote ? midiNote + " " + Math.round((now - midiNoteT) / 1000) + "s ago" : "none yet") + chInfo;
 }, 500);
-$("libVer").textContent = "Build 17 · 30 Nov 2026";
-addEventListener("error", e => { $("libVer").textContent = "Build 17 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
+$("libVer").textContent = "Build " + REV + " · 30 Nov 2026";
+addEventListener("error", e => { $("libVer").textContent = "Build " + REV + " · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
 $("pinbar").remove();   // everything it held now lives in the transport row or the H settings panel
 function initMidiMaybe(){
   if (window.top !== window.self || !navigator.requestMIDIAccess) return;   // embedded (Wix) or unsupported: no MIDI

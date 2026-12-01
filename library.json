@@ -94,6 +94,7 @@
   "name": "Blues - Dominant Birds - D ++",
   "category": "Blues",
   "stars": 2,
+  "parts": 2,
   "gp": "Blues - Dominant Birds - D ++.gp",
   "audio": "Blues - Dominant Birds - D ++.m4a"
  },
@@ -101,6 +102,7 @@
   "name": "Blues - Licks - Country ++",
   "category": "Blues",
   "stars": 2,
+  "parts": 2,
   "gp": "Blues - Licks - Country ++.gp",
   "audio": "Blues - Licks - Country ++.m4a"
  },
@@ -108,6 +110,7 @@
   "name": "Blues - Licks - E ++",
   "category": "Blues",
   "stars": 2,
+  "parts": 4,
   "gp": "Blues - Licks - E ++.gp",
   "audio": "Blues - Licks - E ++.m4a"
  },
@@ -129,6 +132,7 @@
   "name": "Blues - Phrasing Intro II- C ++",
   "category": "Blues",
   "stars": 2,
+  "parts": 2,
   "gp": "Blues - Phrasing Intro II- C ++.gp",
   "audio": "Blues - Phrasing Intro II- C ++.m4a"
  },
@@ -136,6 +140,7 @@
   "name": "Blues - Slow Blues A ++",
   "category": "Blues",
   "stars": 2,
+  "parts": 3,
   "gp": "Blues - Slow Blues A ++.gp",
   "audio": "Blues - Slow Blues A ++.mp3"
  },
@@ -171,6 +176,7 @@
   "name": "Scales - Open Pentatonic - Em Etude ++",
   "category": "Scales",
   "stars": 2,
+  "parts": 3,
   "gp": "Scales - Open Pentatonic - Em Etude ++.gp",
   "audio": "Scales - Open Pentatonic - Em Etude ++.m4a"
  },
@@ -234,6 +240,7 @@
   "name": "Licks - Pentatonic Connection ++",
   "category": "Licks",
   "stars": 2,
+  "parts": 2,
   "gp": "Licks - Pentatonic Connection ++.gp",
   "audio": "Licks - Pentatonic Connection ++.m4a"
  },
@@ -262,6 +269,7 @@
   "name": "Technique - Neo Classical - Pedal Point IV ++",
   "category": "Technique",
   "stars": 2,
+  "parts": 2,
   "gp": "Technique - Neo Classical - Pedal Point IV ++.gp",
   "audio": "Technique - Neo Classical - Pedal Point IV ++.m4a"
  },
@@ -276,6 +284,7 @@
   "name": "Technique - Picking Sequence IV ++",
   "category": "Technique",
   "stars": 2,
+  "parts": 2,
   "gp": "Technique - Picking Sequence IV ++.gp",
   "audio": "Technique - Picking Sequence IV ++.m4a"
  },
@@ -355,6 +364,7 @@
   "name": "Blues - Dominant Birds - E +++",
   "category": "Blues",
   "stars": 3,
+  "parts": 2,
   "gp": "Blues - Dominant Birds - E +++.gp",
   "audio": "Blues - Dominant Birds - E +++.m4a"
  },
@@ -369,6 +379,7 @@
   "name": "Blues - Jazz - A +++",
   "category": "Blues",
   "stars": 3,
+  "parts": 2,
   "gp": "Blues - Jazz - A +++.gp",
   "audio": "Blues - Jazz - A +++.m4a"
  },
@@ -376,6 +387,7 @@
   "name": "Blues - Licks - E +++",
   "category": "Blues",
   "stars": 3,
+  "parts": 2,
   "gp": "Blues - Licks - E +++.gp",
   "audio": "Blues - Licks - E +++.m4a"
  },
@@ -383,6 +395,7 @@
   "name": "Blues - Licks - G +++",
   "category": "Blues",
   "stars": 3,
+  "parts": 2,
   "gp": "Blues - Licks - G +++.gp",
   "audio": "Blues - Licks - G +++.m4a"
  },
@@ -397,6 +410,7 @@
   "name": "Scales - Harmony I +++",
   "category": "Scales",
   "stars": 3,
+  "parts": 4,
   "gp": "Scales - Harmony I +++.gp",
   "audio": "Scales - Harmony I +++.mp3"
  },
@@ -447,6 +461,7 @@
   "name": "Triads - 3 octave - Mixed +++",
   "category": "Triads",
   "stars": 3,
+  "parts": 3,
   "gp": "Triads - 3 octave - Mixed +++.gp",
   "audio": "Triads - 3 octave - Mixed +++.mp3"
  },
@@ -461,6 +476,7 @@
   "name": "Technique -  String Skipping - Etude +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 2,
   "gp": "Technique -  String Skipping - Etude +++.gp",
   "audio": "Technique -  String Skipping - Etude +++.m4a"
  },
@@ -475,6 +491,7 @@
   "name": "Technique - Pentatonic - String Skipping +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 2,
   "gp": "Technique - Pentatonic - String Skipping +++.gp",
   "audio": "Technique - Pentatonic - String Skipping +++.m4a"
  },
@@ -489,6 +506,7 @@
   "name": "Technique - Picking Sequences - Am  +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 2,
   "gp": "Technique - Picking Sequences - Am  +++.gp",
   "audio": "Technique - Picking Sequences - Am  +++.m4a"
  },
@@ -496,6 +514,7 @@
   "name": "Technique - Picking Sequences - Harmony II +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 5,
   "gp": "Technique - Picking Sequences - Harmony II +++.gp",
   "audio": "Technique - Picking Sequences - Harmony II +++.mp3"
  },
@@ -503,6 +522,7 @@
   "name": "Technique - Picking Sequences - Harmony III +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 3,
   "gp": "Technique - Picking Sequences - Harmony III +++.gp",
   "audio": "Technique - Picking Sequences - Harmony III +++.wav"
  },
@@ -524,6 +544,7 @@
   "name": "Technique - String Skipping - Pentatonic Flat Five +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 2,
   "gp": "Technique - String Skipping - Pentatonic Flat Five +++.gp",
   "audio": "Technique - String Skipping - Pentatonic Flat Five +++.m4a"
  },
@@ -532,6 +553,7 @@
   "category": "Technique",
   "stars": 3,
   "offset": -1.7,
+  "parts": 2,
   "gp": "Technique - String Skipping II - Etude +++.gp",
   "audio": "Technique - String Skipping II - Etude +++.m4a"
  },
@@ -539,6 +561,7 @@
   "name": "Technique - String Skipping III - Etude +++",
   "category": "Technique",
   "stars": 3,
+  "parts": 2,
   "gp": "Technique - String Skipping III - Etude +++.gp",
   "audio": "Technique - String Skipping III - Etude +++.m4a"
  },
@@ -574,6 +597,7 @@
   "name": "Chords - Multi voicing ++++",
   "category": "Chords",
   "stars": 4,
+  "parts": 3,
   "gp": "Chords - Multi voicing ++++.gp",
   "audio": "Chords - Multi voicing ++++.wav"
  },
@@ -581,6 +605,7 @@
   "name": "Blues - Boogie Shuffle - E ++++",
   "category": "Blues",
   "stars": 4,
+  "parts": 2,
   "gp": "Blues - Boogie Shuffle - E ++++.gp",
   "audio": "Blues - Boogie Shuffle - E ++++.m4a"
  },
@@ -610,6 +635,7 @@
   "name": "Scales - Sequence - Legatto - G ++++",
   "category": "Scales",
   "stars": 4,
+  "parts": 2,
   "gp": "Scales - Sequence - Legatto - G ++++.gp",
   "audio": "Scales - Sequence - Legatto - G ++++.m4a"
  },
@@ -638,6 +664,7 @@
   "name": "Scales - Two String Horizontal - C Major++++",
   "category": "Scales",
   "stars": 4,
+  "parts": 2,
   "gp": "Scales - Two String Horizontal - C Major++++.gp",
   "audio": "Scales - Two String Horizontal - C Major++++.mp3"
  },
@@ -660,6 +687,7 @@
   "name": "Licks - Pentatonic II +++",
   "category": "Licks",
   "stars": 4,
+  "parts": 3,
   "gp": "Licks - Pentatonic II +++.gp",
   "audio": "Licks - Pentatonic II +++.m4a"
  },
@@ -667,6 +695,7 @@
   "name": "Licks - Triad Sliding ++++",
   "category": "Licks",
   "stars": 4,
+  "parts": 2,
   "gp": "Licks - Triad Sliding ++++.gp",
   "audio": "Licks - Triad Sliding ++++.m4a"
  },
@@ -724,6 +753,7 @@
   "name": "Technique - Neo Classical - Picking Study ++++",
   "category": "Technique",
   "stars": 4,
+  "parts": 2,
   "gp": "Technique - Neo Classical - Picking Study ++++.gp",
   "audio": "Technique - Neo Classical - Picking Study ++++.m4a"
  },
@@ -752,6 +782,7 @@
   "name": "Technique - Picking Sequence II ++++",
   "category": "Technique",
   "stars": 4,
+  "parts": 2,
   "gp": "Technique - Picking Sequence II ++++.gp",
   "audio": "Technique - Picking Sequence II ++++.m4a"
  },
@@ -759,6 +790,7 @@
   "name": "Technique - Picking Sequence VI ++++",
   "category": "Technique",
   "stars": 4,
+  "parts": 2,
   "gp": "Technique - Picking Sequence VI ++++.gp",
   "audio": "Technique - Picking Sequence VI ++++.m4a"
  },
@@ -808,6 +840,7 @@
   "name": "Licks - Legatto Triad Etude +++++",
   "category": "Licks",
   "stars": 5,
+  "parts": 4,
   "gp": "Licks - Legatto Triad Etude +++++.gp",
   "audio": "Licks - Legatto Triad Etude +++++.wav"
  },
@@ -815,6 +848,7 @@
   "name": "Licks - Octave Triads - Etude +++++",
   "category": "Licks",
   "stars": 5,
+  "parts": 3,
   "gp": "Licks - Octave Triads - Etude +++++.gp",
   "audio": "Licks - Octave Triads - Etude +++++.mp3"
  },
@@ -843,6 +877,7 @@
   "name": "Technique - Arpeggio Sweep - 5th string - Etude +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Arpeggio Sweep - 5th string - Etude +++++.gp",
   "audio": "Technique - Arpeggio Sweep - 5th string - Etude +++++.mp3"
  },
@@ -850,6 +885,7 @@
   "name": "Technique - Arpeggio Sweep - Etude I +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Arpeggio Sweep - Etude I +++++.gp",
   "audio": "Technique - Arpeggio Sweep - Etude I +++++.mp3"
  },
@@ -864,6 +900,7 @@
   "name": "Technique - Arpeggio Sweep - Tap +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Arpeggio Sweep - Tap +++++.gp",
   "audio": "Technique - Arpeggio Sweep - Tap +++++.mp3"
  },
@@ -871,6 +908,7 @@
   "name": "Technique - Arpeggio Sweep - Tap II +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Arpeggio Sweep - Tap II +++++.gp",
   "audio": "Technique - Arpeggio Sweep - Tap II +++++.m4a"
  },
@@ -878,6 +916,7 @@
   "name": "Technique - Bumblebee +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Bumblebee +++++.gp",
   "audio": "Technique - Bumblebee +++++.m4a"
  },
@@ -899,6 +938,7 @@
   "name": "Technique - Tapping - Etude +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Tapping - Etude +++++.gp",
   "audio": "Technique - Tapping - Etude +++++.m4a"
  },
@@ -906,6 +946,7 @@
   "name": "Technique - Tapping IV +++++",
   "category": "Technique",
   "stars": 5,
+  "parts": 2,
   "gp": "Technique - Tapping IV +++++.gp",
   "audio": "Technique - Tapping IV +++++.m4a"
  },
@@ -942,6 +983,7 @@
  {
   "name": "Technique - Zakk Wylde Miracle Man",
   "category": "Technique",
+  "parts": 2,
   "gp": "Technique - Zakk Wylde Miracle Man.gp",
   "audio": "Technique - Zakk Wylde Miracle Man.m4a"
  }
