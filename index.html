@@ -291,7 +291,7 @@ html.playing .pgBtn{display:none}
   <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
-const REV = 19;
+const REV = 20;
 const TUNINGS = {
   "Standard (E A D G B E)":[40,45,50,55,59,64],
   "Drop D":[38,45,50,55,59,64],
@@ -1178,8 +1178,38 @@ function gpShow(pos){
   }
 }
 function gpSeekTo(pos){ const was = !!(gpTimer || gpCI); if (was) gpStop(); gpShow(pos); if (was) gpPlay(true); }
+// ---- piano samples: E1.mp3 … E5.mp3 next to this page (Logic naming, C3 = middle C, so E1 = guitar low E)
+const PN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], PLO = 40, PHI = 88;
+let pianoBuf = {}, pianoState = "idle", pianoP = null;
+const pianoName = n => PN[n % 12] + (Math.floor(n / 12) - 2);
+function pianoLoad(){
+  if (pianoP) return pianoP;
+  pianoState = "loading"; const c = gpAC = gpAC || new (window.AudioContext || window.webkitAudioContext)(); let got = 0;
+  const jobs = []; for (let n = PLO; n <= PHI; n++) jobs.push((async () => {
+    const r = await fetch(encodeURIComponent(pianoName(n)) + ".mp3"); if (!r.ok) throw 0;
+    const ab = await c.decodeAudioData(await r.arrayBuffer()), len = ab.length, ch = ab.numberOfChannels, mono = new Float32Array(len);
+    for (let k = 0; k < ch; k++){ const d = ab.getChannelData(k); for (let i = 0; i < len; i++) mono[i] += d[i] / ch; }
+    let pk = 0; for (let i = 0; i < len; i++){ const a = Math.abs(mono[i]); if (a > pk) pk = a; }
+    let on = 0; const th = pk * 0.01; while (on < len && Math.abs(mono[on]) < th) on++;   // skip the MP3 encoder's silent lead-in, whatever the browser decoder left in
+    on = Math.max(0, on - Math.round(ab.sampleRate * 0.0015));
+    const nb = c.createBuffer(1, Math.max(1, len - on), ab.sampleRate), o = nb.getChannelData(0), g = pk > 0 ? 0.9 / pk : 1;
+    for (let i = 0; i < o.length; i++) o[i] = mono[i + on] * g;
+    pianoBuf[n] = nb; got++; if (got % 8 === 0 || got === 49) pianoNote();
+  })());
+  return pianoP = Promise.allSettled(jobs).then(() => { pianoState = got >= 20 ? "ready" : "failed"; if (pianoState === "failed") pianoP = null; pianoNote(); return pianoState; });
+}
+function pianoNote(){ if (pianoState === "failed") $("gpInfo").textContent = "Piano samples not found next to this page"; }
+const needPiano = () => gpSrc !== "rec" || (+$("gpSpeed").value < 0.7);
+function pianoPlay(n, dur){
+  const c = gpAC, t = c.currentTime, k = Math.max(PLO, Math.min(PHI, n)), b = pianoBuf[k]; if (!b) return false;
+  const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; if (n !== k) src.detune.value = (n - k) * 100;
+  const v = .85 * gpVol, end = t + dur;
+  g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, end); g.gain.linearRampToValueAtTime(0, end + .3);
+  src.connect(g); g.connect(c.destination); src.start(t); src.stop(end + .32); return true;
+}
 function gpSound(n, dur){
   if (gpMute || gpVol === 0) return;
+  if (pianoState === "ready" && pianoPlay(n, dur)) return;
   const c = gpAC, t = c.currentTime, f = 440 * Math.pow(2, (n - 69) / 12);
   const o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
   o.type = "sawtooth"; o.frequency.value = f;
@@ -1231,6 +1261,7 @@ function gpPlay(skipCI){
   if (gpTimer || gpCI) return gpStop();
   if (!gp || !gp.events[gp.cur].length) return;
   gpAC = gpAC || new (window.AudioContext || window.webkitAudioContext)(); gpAC.resume();
+  if (needPiano() && pianoState !== "ready" && pianoState !== "failed"){ const was = $("gpPlay").textContent; $("gpPlay").textContent = "🎹 …"; pianoLoad().then(() => { $("gpPlay").textContent = was; gpPlay(skipCI); }); return; }
   if (gpPos >= gp.len - .01) gpShow(gpHome());
   { const L = gpLoopR(); if (L && (gpPos < L[0] - 1e-6 || gpPos >= L[1] - 1e-6)) gpShow(L[0]); }
   if (skipCI !== true && (gpBM !== null || gpLoopOn) && +$("ciSel").value && Math.abs(gpPos - gpHome()) < 1e-6){   // starting from the bookmark or loop start: count in
@@ -1430,9 +1461,9 @@ loopB.onclick = () => {
   loopLabel(); if (gpLoopOn) loopRestart();
 };
 try{ const v = localStorage.getItem("fbSrc"); if (v === "rec" || v === "both" || v === "notes") gpSrc = v; }catch(_){}
-const srcS = document.createElement("select"); srcS.id = "srcSel"; srcS.title = "(50% speed always plays computer notes only.) What you hear: the recording, the recording plus computer notes, or only computer notes (best for slow practice)";
-srcS.innerHTML = '<option value="rec">🎧 Recording</option><option value="both">🎧 + ♪ Notes</option><option value="notes">♪ Notes only</option>'; srcS.value = gpSrc;
-srcS.onchange = () => { gpSrc = srcS.value; try{ localStorage.setItem("fbSrc", gpSrc); }catch(_){} if (gpTimer){ gpStop(); gpPlay(true); } };
+const srcS = document.createElement("select"); srcS.id = "srcSel"; srcS.title = "(50% speed always plays the piano only.) What you hear: the recording, the recording plus piano, or only the piano (best for slow practice)";
+srcS.innerHTML = '<option value="rec">🎧 Recording</option><option value="both">🎧 + 🎹 Piano</option><option value="notes">🎹 Piano only</option>'; srcS.value = gpSrc;
+srcS.onchange = () => { gpSrc = srcS.value; try{ localStorage.setItem("fbSrc", gpSrc); }catch(_){} if (needPiano()) pianoLoad(); if (gpTimer){ gpStop(); gpPlay(true); } };
 $("gpSpeed").parentElement.firstChild.textContent = ""; [...$("gpSpeed").options].forEach(o => { o.textContent = "Speed " + o.textContent; });
 const partsB = document.createElement("button"); partsB.id = "partsBtn"; partsB.textContent = "🎨"; partsB.hidden = true;
 partsB.title = "Show other parts on the neck, each in its own colour (the tab shows only the selected track)";
@@ -1459,6 +1490,8 @@ $("gpSpeed").addEventListener("change", () => {
   else if (srcPrev !== null){ gpSrc = srcPrev; srcS.value = srcPrev; srcPrev = null; }
 });
 srcS.addEventListener("change", () => { srcPrev = null; });
+$("gpSpeed").addEventListener("change", () => { if (needPiano()) pianoLoad(); });
+if (needPiano()) setTimeout(pianoLoad, 1500);
 $("tpRight").append(loopB, bmB, ciL, $("gpSpeed").parentElement, srcS, $("gpTrack"), partsB);
 const topRow = document.createElement("div"); topRow.id = "topRow";
 const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab<span class=\"rev\">rev " + REV + "</span></b><small>by Merritt Gant</small>";
