@@ -102,6 +102,16 @@ html.student .pinbar{display:none}
 #gpSpeed{width:112px}
 #tlLoop{position:absolute;top:0;bottom:0;min-width:6px;background:rgba(255,255,255,.17);border-left:2px solid var(--hit);border-right:2px solid var(--hit);pointer-events:none;box-shadow:inset 0 0 14px rgba(255,255,255,.14)}
 #tl.loopmode{cursor:crosshair}
+#partsBtn{width:auto;min-width:46px;padding:10px 10px;border-radius:10px;font-size:15px}#partsBtn.on{box-shadow:inset 0 0 0 2px var(--hit)}
+#partsPop{position:fixed;z-index:60;background:var(--panel,#16181d);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:210px;max-width:320px}
+#partsPop .pph{font-size:12px;color:var(--dim);margin-bottom:6px;font-weight:600}
+#partsPop label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;cursor:pointer}
+#partsPop i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+#tabBar{display:none;position:relative;height:14px;margin:4px 0 0;border-radius:7px;background:rgba(255,255,255,.09);cursor:pointer;touch-action:none}
+html.song #tabBar{display:block}
+#tabThumb{position:absolute;top:1px;bottom:1px;min-width:24px;border-radius:6px;background:rgba(255,255,255,.42);transition:left .12s ease}
+#tabBar:hover #tabThumb{background:rgba(255,255,255,.62)}
+html.playing #tabBar{opacity:.55;pointer-events:none}
 #muteBtn{width:46px;height:44px;padding:0;border-radius:10px;font-size:19px}
 #muteBtn.on{box-shadow:inset 0 0 0 2px var(--hit)}
 #volSl{width:76px;flex:none}#modeBtn{width:140px;margin-left:auto}
@@ -191,7 +201,7 @@ html.playing .pgBtn{display:none}
     <label>Positions <select id="mode"><option value="all">All</option><option value="low">Lowest only</option></select></label>
     <label>Bend ± <select id="bendr" title="Pitch-bend range in semitones; match your TriplePlay setting"><option value="1">1</option><option value="2" selected>2</option><option value="12">12</option><option value="24">24</option></select></label>
     <label>Look <select id="look"><option value="neon">Neon</option><option value="wood">Wood</option><option value="chroma">Green screen (OBS)</option></select></label>
-    <label>Tilt <input type="range" id="tilt" min="0" max="55" value="28" aria-label="Tilt"></label>
+    <label>Tilt <input type="range" id="tilt" min="0" max="78" value="28" aria-label="Tilt"></label>
     <label><input type="checkbox" id="lefty"> Left-handed</label>
     <label><input type="checkbox" id="sharps" checked> Sharps</label>
     <button id="clear">Clear</button>
@@ -257,6 +267,7 @@ html.playing .pgBtn{display:none}
     <button id="tTC">Clear technique</button>
   </div>
   <div class="tabwrap"><svg id="tabNames"></svg><div class="tabscroll" id="tabScroll"><svg id="tabSvg"></svg></div></div>
+  <div id="tabBar" title="Drag to scroll through the tab"><div id="tabThumb"></div></div>
 </section>
 
 <dialog id="libDlg">
@@ -417,7 +428,7 @@ function draw(){
   }
   if (trailMs){
     const now = performance.now(); trail = trail.filter(q => now - q.t < trailMs);
-    for (const q of trail) el("circle", {cx:X(bentX(q.f, 0)), cy:sy(q.s), r:Math.max(11, Math.min(26, gap * 0.28)) + 2, fill: quiz ? "var(--quiz)" : "var(--hit)", class:"tdot",
+    for (const q of trail) el("circle", {cx:X(bentX(q.f, 0)), cy:sy(q.s), r:Math.max(11, Math.min(26, gap * 0.28)) + 2, fill: quiz ? "var(--quiz)" : (q.part >= 0 ? PCOL[q.part % PCOL.length] : "var(--hit)"), class:"tdot",
       style:`animation-duration:${trailMs}ms;animation-delay:-${Math.round(now - q.t)}ms`, "pointer-events":"none"});
   }
   for (const e of active.values()){
@@ -425,12 +436,13 @@ function draw(){
     for (const {s, f} of entryPositions(e)){
       const cx = X(bentX(f, e.bend));
       const cy = sy(s);
-      const r = Math.max(11, Math.min(26, gap * 0.28)) + vel / 127 * 5, fs = Math.max(12, r * 0.85);
+      const pc = e.part >= 0 ? PCOL[e.part % PCOL.length] : null;
+      const r = (Math.max(11, Math.min(26, gap * 0.28)) + vel / 127 * 5) * (pc ? .86 : 1), fs = Math.max(12, r * 0.85);
       if (glowOn){
-        el("circle", {cx, cy, r:r + 8, fill: quiz ? "var(--quiz)" : "var(--hit)", opacity:.55, filter:"url(#fGlow)", "pointer-events":"none"});
+        el("circle", {cx, cy, r:r + 8, fill: quiz ? "var(--quiz)" : (pc || "var(--hit)"), opacity:.55, filter:"url(#fGlow)", "pointer-events":"none"});
         el("circle", {cx, cy, r:r + 4, fill:"none", stroke:"var(--ring)", "stroke-width":2, class:"ring", "pointer-events":"none"});
       }
-      el("circle", {cx, cy, r, fill: quiz ? "url(#gQuiz)" : "url(#gHit)", class: quiz ? "qpulse" : "", stroke:"var(--ring)", "stroke-width":2, "pointer-events":"none"});
+      el("circle", {cx, cy, r, fill: quiz ? "url(#gQuiz)" : (pc || "url(#gHit)"), class: quiz ? "qpulse" : "", stroke: pc ? "#fff" : "var(--ring)", "stroke-width":2, "pointer-events":"none"});
       const t = el("text", {x:cx, y:cy + fs * 0.36, "text-anchor":"middle", fill:"var(--hit-ink)", "font-size":fs, "font-weight":700, "pointer-events":"none"});
       if (quiz) t.remove(); else t.textContent = labelFor(note, f, e);
     }
@@ -441,7 +453,7 @@ function draw(){
     t.textContent = quiz ? "" : noteName(tuning[s]);
   }
   // readout
-  const list = [...active.values()].sort((a, b) => a.n - b.n);
+  const list = [...active.values()].filter(e => !(e.part >= 0)).sort((a, b) => a.n - b.n);
   const pinList = [...pins.values()].filter(p => p.s < tuning.length).sort((a, b) => a.n - b.n);
   const pinNames = [...new Set(pinList.map(p => noteName(p.n)))];
   $("noteText").textContent = list.length ? list.map(e => noteName(e.n)).join("  ") : (pinNames.length ? pinNames.join("  ") : "–");
@@ -504,7 +516,8 @@ function tick(now){
   raf = Object.keys(vib).length ? requestAnimationFrame(tick) : 0;
 }
 
-const keyOf = (n, s) => (s === null ? "o" : s) + ":" + n;
+var curPart = -1; const PCOL = ["#ff9a1f", "#ff4fd8", "#7dff4f", "#b48cff", "#ffe14f", "#4fb8ff", "#ff5a5a", "#4fffd0"];
+const keyOf = (n, s) => (s === null ? "o" : s) + ":" + n + (curPart >= 0 ? "@" + curPart : "");
 const pins = new Map();   // sticky fingers: "s:f" -> {s, f, n, order}
 let sticky = false, pinSeq = 0;
 const INTERVALS = ["R","♭2","2","♭3","3","4","♭5","5","♭6","6","♭7","7"];
@@ -547,8 +560,8 @@ function applyBend(s, semis){
   for (const e of active.values()) if (s === null || e.s === s){ e.bend = semis; hit = true; }
   if (hit) scheduleDraw();
 }
-function noteOn(n, v, s = null, toggle = false){ const k = keyOf(n, s); const e = {n, v, s, bend:0, pick:curPick}; active.set(k, e); held.delete(k); if (sticky) pinPositions(e, toggle); entryPositions(e).forEach(p => pluck(p.s, p.f, v)); capture(e); draw(); }
-function trailAdd(e){ const t = performance.now(); entryPositions(e).forEach(p => trail.push({s:p.s, f:p.f, t})); }
+function noteOn(n, v, s = null, toggle = false){ const k = keyOf(n, s); const e = {n, v, s, bend:0, pick:curPick, part:curPart}; active.set(k, e); held.delete(k); if (sticky && curPart < 0) pinPositions(e, toggle); entryPositions(e).forEach(p => pluck(p.s, p.f, v)); capture(e); draw(); }
+function trailAdd(e){ const t = performance.now(); entryPositions(e).forEach(p => trail.push({s:p.s, f:p.f, t, part:e.part})); }
 function noteOff(n, s = null){
   const k = keyOf(n, s);
   if (sustain){ held.add(k); return; }
@@ -1096,9 +1109,13 @@ function renderSong(){
   songLay = {bars};
   el("rect", {id:"tabHeadG", x:0, y:2, width:18, height:H - 4, rx:9, fill:"var(--hit)", opacity:.16, "pointer-events":"none"}, sv);
   el("rect", {id:"tabHead", x:0, y:2, width:3, height:H - 4, rx:1.5, fill:"var(--hit)", "pointer-events":"none"}, sv);
-  headTo(songHeadX(gpPos));
+  headTo(songHeadX(gpPos)); tabBarSync();
 }
-let swipeBlock = false, lastBrowse = 0;
+function tabBarSync(){
+  if (!gp) return; const pages = Math.max(1, Math.ceil(gp.starts.length / PAGE)), th = $("tabThumb");
+  th.style.width = 100 / pages + "%"; th.style.left = Math.max(0, songPage) * 100 / pages + "%";
+}
+let swipeBlock = false, lastBrowse = 0, wacc = 0, wlast = 0, barDrag = false;
 function tabBrowse(d){
   if (!gp || !liveTab || gpTimer || gpCI) return;
   const np = Math.max(0, Math.min(Math.floor((gp.starts.length - 1) / PAGE), songPage + d));
@@ -1110,9 +1127,16 @@ function tabBrowse(d){
   pv.onclick = () => tabBrowse(-1); nx.onclick = () => tabBrowse(1); wrap.append(pv, nx);
   $("tabScroll").addEventListener("wheel", e => {
     if (!liveTab || gpTimer || gpCI) return; e.preventDefault();
-    if (Date.now() - lastBrowse < 220) return; lastBrowse = Date.now();
-    tabBrowse((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1);
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, now = Date.now();
+    if (now - wlast > 160) wacc = 0; wlast = now; wacc += d;
+    if (now - lastBrowse < 280 || Math.abs(wacc) < 45) return; lastBrowse = now; wacc = 0;
+    tabBrowse(d > 0 ? 1 : -1);
   }, {passive:false});
+  const barTo = ev => { if (!gp || gpTimer || gpCI) return; const r = $("tabBar").getBoundingClientRect(), pages = Math.max(1, Math.ceil(gp.starts.length / PAGE));
+    const np = Math.max(0, Math.min(pages - 1, Math.floor((ev.clientX - r.left) / r.width * pages))); if (np !== songPage){ songPage = np; renderSong(); } };
+  $("tabBar").addEventListener("pointerdown", ev => { barDrag = true; $("tabBar").setPointerCapture(ev.pointerId); barTo(ev); });
+  $("tabBar").addEventListener("pointermove", ev => { if (barDrag) barTo(ev); });
+  $("tabBar").addEventListener("pointerup", () => { barDrag = false; }); $("tabBar").addEventListener("pointercancel", () => { barDrag = false; });
   let sx = null;
   $("tabScroll").addEventListener("pointerdown", e => { sx = e.clientX; });
   $("tabScroll").addEventListener("pointerup", e => { if (sx !== null && Math.abs(e.clientX - sx) > 50){ swipeBlock = true; tabBrowse(e.clientX < sx ? 1 : -1); } sx = null; });
@@ -1203,26 +1227,47 @@ function gpPlay(skipCI){
   }
   gpRun();
 }
+let gpParts = new Set();
+function partEv(tr){   // another track's notes, re-placed on the current neck when its tuning differs
+  gp.pev = gp.pev || {}; const key = tr + "@" + gp.cur; if (gp.pev[key]) return gp.pev[key];
+  const mt = gp.tracks[gp.cur].tuning, tt = gp.tracks[tr].tuning, same = mt.length === tt.length && mt.every((v, i) => v === tt[i]), out = [];
+  gp.events[tr].forEach(e => {
+    if (same){ out.push(e); return; }
+    let bs = -1, bf = 99; mt.forEach((o, si) => { const f = e.n - o; if (f >= 0 && f <= FRETS && f < bf){ bf = f; bs = si; } });
+    if (bs >= 0) out.push(Object.assign({}, e, {s:bs, f:bf, bd:null}));
+  });
+  return gp.pev[key] = out;
+}
 function gpRun(){
-  let trk = gp.cur, ev = gp.events[trk]; const sp = +$("gpSpeed").value, au = !!(gpAudio && gpSrc !== "notes"), s0 = gpSec(gpPos), endS = gpSec(gp.len); let t0 = performance.now() - s0 / sp * 1000;
-  let i = ev.findIndex(e => e.t >= gpPos - 1e-6); if (i < 0) i = ev.length;
+  const sp = +$("gpSpeed").value, au = !!(gpAudio && gpSrc !== "notes"), s0 = gpSec(gpPos), endS = gpSec(gp.len); let t0 = performance.now() - s0 / sp * 1000;
+  let sig = "", PL = [];
+  const build = pos => {
+    sig = gp.cur + "|" + [...gpParts].join();
+    PL = [{tr:gp.cur, ev:gp.events[gp.cur], main:true}].concat([...gpParts].filter(t => t !== gp.cur && gp.events[t]).map(t => ({tr:t, ev:partEv(t), main:false})));
+    PL.forEach(q => { q.i = q.ev.findIndex(e => e.t >= pos - 1e-6); if (q.i < 0) q.i = q.ev.length; });
+  };
+  build(gpPos);
   if (au){ gpAudio.playbackRate = sp; gpAudio.currentTime = Math.max(0, s0 + gpOff); gpAudio.play().catch(() => {}); }
   $("gpPlay").textContent = "⏸ Pause"; $("tl").classList.add("playing"); document.documentElement.classList.add("playing");
   gpTimer = setInterval(() => {
     const song = au ? gpAudio.currentTime - gpOff : (performance.now() - t0) / 1000 * sp, pos = gpPosAt(song), L = gpLoopR();
     if (L && pos >= L[1] - 1e-6){   // loop: jump back to the start of the chosen bars
       const ss = gpSec(L[0]);
-      i = ev.findIndex(e => e.t >= L[0] - 1e-6); if (i < 0) i = ev.length;
+      PL.forEach(q => { q.i = q.ev.findIndex(e => e.t >= L[0] - 1e-6); if (q.i < 0) q.i = q.ev.length; });
       if (au) gpAudio.currentTime = Math.max(0, ss + gpOff); else t0 = performance.now() - ss / sp * 1000;
       releaseAll(); active.clear(); held.clear(); gpBends.length = 0; draw(); gpShow(L[0]); return;
     }
-    if (trk !== gp.cur){ trk = gp.cur; ev = gp.events[trk]; i = ev.findIndex(e => e.t >= pos - 1e-6); if (i < 0) i = ev.length; }
-    while (i < ev.length && ev[i].t <= pos){
-      const e = ev[i++], dur = Math.max(.15, (gpSec(e.t + e.dur) - gpSec(e.t)) / sp);
-      if (!au || gpSrc === "both") gpSound(e.n, dur);
-      curPick = e.pick || ""; noteOn(e.n, 90, e.s); curPick = ""; if (e.bd) gpBendStart(e, dur);
-      setTimeout(() => { if (gpTimer) noteOff(e.n, e.s); }, dur * 900);
-    }
+    if (sig !== gp.cur + "|" + [...gpParts].join()){ releaseAll(); active.clear(); held.clear(); gpBends.length = 0; build(pos); }
+    PL.forEach((q, qi) => {
+      const ev = q.ev;
+      while (q.i < ev.length && ev[q.i].t <= pos){
+        const e = ev[q.i++], dur = Math.max(.15, (gpSec(e.t + e.dur) - gpSec(e.t)) / sp);
+        if (!au || gpSrc === "both") gpSound(e.n, dur);
+        curPart = q.main ? -1 : q.tr; curPick = q.main ? (e.pick || "") : "";
+        noteOn(e.n, q.main ? 90 : 80, e.s); curPick = ""; if (q.main && e.bd) gpBendStart(e, dur); curPart = -1;
+        setTimeout(() => { if (gpTimer){ curPart = q.main ? -1 : q.tr; noteOff(e.n, e.s); curPart = -1; } }, dur * 900);
+      }
+    });
     gpShow(Math.max(0, pos));
     if (song >= endS + (au ? 1.5 : 0) || (au && gpAudio.ended)){ gpStop(); gpShow(gpHome()); }
   }, 15);
@@ -1242,7 +1287,7 @@ async function gpOpen(buf, label, audioUrl, defOff){
     gpOff = sv !== null ? +sv : (defOff || 0); $("gpOff").value = gpOff;
     $("gpTrack").innerHTML = gp.tracks.map((t, i) => `<option value="${i}">${t.name.replace(/</g, "&lt;")}</option>`).join("");
     $("gpTrack").disabled = $("gpPlay").disabled = $("gpStart").disabled = false;
-    gpBM = null; bmLabel(); loopLabel(); $("gpStopB").disabled = $("bmBtn").disabled = $("loopBtn").disabled = false;
+    gpBM = null; bmLabel(); loopLabel(); partsUI(); $("gpStopB").disabled = $("bmBtn").disabled = $("loopBtn").disabled = false;
     const it = lib.find(q => q.name === label), st = starsOf(it || {name:label});
     $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · Level " + st : "");
     $("gpTitle").textContent = label.replace(/\s*\++\s*$/, "").replace(" - ", " · ");
@@ -1369,7 +1414,26 @@ const srcS = document.createElement("select"); srcS.id = "srcSel"; srcS.title = 
 srcS.innerHTML = '<option value="rec">🎧 Recording</option><option value="both">🎧 + ♪ Notes</option><option value="notes">♪ Notes only</option>'; srcS.value = gpSrc;
 srcS.onchange = () => { gpSrc = srcS.value; try{ localStorage.setItem("fbSrc", gpSrc); }catch(_){} if (gpTimer){ gpStop(); gpPlay(true); } };
 $("gpSpeed").parentElement.firstChild.textContent = ""; [...$("gpSpeed").options].forEach(o => { o.textContent = "Speed " + o.textContent; });
-$("tpRight").append(loopB, bmB, ciL, $("gpSpeed").parentElement, srcS, $("gpTrack"));
+const partsB = document.createElement("button"); partsB.id = "partsBtn"; partsB.textContent = "🎨"; partsB.hidden = true;
+partsB.title = "Show other parts on the neck, each in its own colour (the tab shows only the selected track)";
+const partsP = document.createElement("div"); partsP.id = "partsPop"; partsP.hidden = true; document.body.appendChild(partsP);
+function partsBuild(){
+  partsP.innerHTML = ""; if (!gp) return;
+  const h = document.createElement("div"); h.className = "pph"; h.textContent = "Parts shown on the neck"; partsP.appendChild(h);
+  gp.tracks.forEach((t, i) => {
+    const row = document.createElement("label"), cb = document.createElement("input"), sw = document.createElement("i"), nm = document.createElement("span");
+    cb.type = "checkbox"; const main = i === gp.cur; cb.checked = main || gpParts.has(i); cb.disabled = main;
+    sw.style.background = main ? "var(--hit)" : PCOL[i % PCOL.length]; nm.textContent = t.name + (main ? "  (tab)" : "");
+    cb.onchange = () => { if (cb.checked) gpParts.add(i); else gpParts.delete(i); partsLabel(); if (!gpTimer){ releaseAll(); active.clear(); draw(); } };
+    row.append(cb, sw, nm); partsP.appendChild(row);
+  });
+}
+function partsLabel(){ const n = [...gpParts].filter(t => t !== (gp && gp.cur)).length; partsB.textContent = n ? "🎨 " + (n + 1) : "🎨"; partsB.classList.toggle("on", n > 0); }
+function partsUI(){ gpParts.clear(); partsP.hidden = true; partsB.hidden = !gp || gp.tracks.length < 2; partsLabel(); }
+partsB.onclick = ev => { ev.stopPropagation(); if (!partsP.hidden){ partsP.hidden = true; return; } partsBuild(); partsP.hidden = false; const r = partsB.getBoundingClientRect(); partsP.style.left = Math.max(8, Math.min(innerWidth - partsP.offsetWidth - 8, r.right - partsP.offsetWidth)) + "px"; partsP.style.top = Math.min(innerHeight - partsP.offsetHeight - 8, r.bottom + 6) + "px"; };
+addEventListener("pointerdown", ev => { if (!partsP.hidden && !partsP.contains(ev.target) && ev.target !== partsB) partsP.hidden = true; });
+$("gpTrack").addEventListener("change", () => { partsLabel(); if (!partsP.hidden) partsBuild(); });
+$("tpRight").append(loopB, bmB, ciL, $("gpSpeed").parentElement, srcS, $("gpTrack"), partsB);
 const topRow = document.createElement("div"); topRow.id = "topRow";
 const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab</b><small>by Merritt Gant</small>";
 const dot2 = document.createElement("i"); dot2.id = "topDot"; dot2.title = "MIDI status";
@@ -1446,8 +1510,8 @@ setInterval(() => {
   $("topDot").style.display = midiAccess ? "inline-block" : "none"; $("topDot").className = $("mlDot").className;
   $("mlTxt").textContent = !midiAccess ? (midiErr || "MIDI: not started") : !ports ? "MIDI: no devices" : "MIDI: " + rate + "/s · last note " + (midiNote ? midiNote + " " + Math.round((now - midiNoteT) / 1000) + "s ago" : "none yet") + chInfo;
 }, 500);
-$("libVer").textContent = "Build 16 · 30 Nov 2026";
-addEventListener("error", e => { $("libVer").textContent = "Build 16 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
+$("libVer").textContent = "Build 17 · 30 Nov 2026";
+addEventListener("error", e => { $("libVer").textContent = "Build 17 · last error: " + e.message + " (line " + e.lineno + ")"; $("gpInfo").textContent = "⚠ error"; });
 $("pinbar").remove();   // everything it held now lives in the transport row or the H settings panel
 function initMidiMaybe(){
   if (window.top !== window.self || !navigator.requestMIDIAccess) return;   // embedded (Wix) or unsupported: no MIDI
