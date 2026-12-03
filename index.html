@@ -107,6 +107,10 @@ html.student .pinbar{display:none}
 #partsPop .pph{font-size:12px;color:var(--dim);margin-bottom:6px;font-weight:600}
 #partsPop label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;cursor:pointer}
 #partsPop i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+html.solo #libBtn,html.solo #shareBtn{display:none !important}
+#shareMenu{position:fixed;z-index:70;background:var(--panel,#16181d);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:270px}
+#shareMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:9px 12px;border-radius:8px;background:transparent;border:0;color:inherit;cursor:pointer}
+#shareMenu button:hover{background:rgba(255,255,255,.09)}#shareMenu small{opacity:.65;font-size:12px}
 #tabBar{display:none;position:relative;height:14px;margin:4px 0 0;border-radius:7px;background:rgba(255,255,255,.09);cursor:pointer;touch-action:none}
 html.song #tabBar{display:block}
 #tabThumb{position:absolute;top:1px;bottom:1px;min-width:24px;border-radius:6px;background:rgba(255,255,255,.42);transition:left .12s ease}
@@ -334,7 +338,7 @@ html.playing .pgBtn{display:none}
   <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
-const REV = 21;
+const REV = 22;
 const TUNINGS = {
   "Standard (E A D G B E)":[40,45,50,55,59,64],
   "Drop D":[38,45,50,55,59,64],
@@ -1423,16 +1427,19 @@ function libRender(){
 }
 $("libGrp").onclick = () => { libGroup = libGroup === "cat" ? "level" : "cat"; try{ localStorage.setItem("libGroup", libGroup); }catch(_){} libRender(); libShowCur(); };
 function libShowCur(){ const c = $("libList").querySelector(".libItem.cur"); if (c) c.scrollIntoView({block:"center"}); }
+let soloMode = false;
 async function libPick(x){
-  try{ history.replaceState(null, "", "#ex=" + encodeURIComponent(x.name)); }catch(_){}
+  if (!soloMode){ try{ history.replaceState(null, "", "#ex=" + encodeURIComponent(x.name)); }catch(_){} }
   $("libDlg").close(); $("gpInfo").textContent = "Loading…";
   try{ const r = await x.load(); await gpOpen(r.buf, x.name, r.audio, x.offset); }
   catch(err){ $("gpInfo").textContent = "Couldn’t load " + x.name + " (" + err.message + ")"; }
 }
 function libFromHash(){
-  const m = location.hash.match(/ex=([^&]*)/); if (!m) return false;
-  let nm; try{ nm = decodeURIComponent(m[1]).toLowerCase(); }catch(_){ return false; }
+  const m = location.hash.match(/(ex|only)=([^&]*)/); soloMode = false; document.documentElement.classList.remove("solo");
+  if (!m) return false;
+  let nm; try{ nm = decodeURIComponent(m[2]).toLowerCase(); }catch(_){ return false; }
   const x = lib.find(q => q.name.toLowerCase() === nm); if (!x) return false;
+  if (m[1] === "only"){ soloMode = true; document.documentElement.classList.add("solo"); if ($("libDlg").open) $("libDlg").close(); }
   libPick(x); return true;
 }
 addEventListener("hashchange", libFromHash);
@@ -1560,15 +1567,25 @@ $("tpRight").append(loopB, bmB, ciL, $("gpSpeed").parentElement, srcS, $("gpTrac
 const topRow = document.createElement("div"); topRow.id = "topRow";
 const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab<span class=\"rev\">rev " + REV + "</span></b><small>by Merritt Gant</small>";
 const dot2 = document.createElement("i"); dot2.id = "topDot"; dot2.title = "MIDI status";
-const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗 Share"; shareB.title = "Share a link to this exercise";
-shareB.onclick = () => {
-  if (!gp || !lib.some(q => q.name === gp.name)) return;
-  const url = location.href.split("#")[0].split("?")[0] + "#ex=" + encodeURIComponent(gp.name), old = $("gpInfo").textContent;
-  const done = () => { $("gpInfo").textContent = "Link copied"; setTimeout(() => { $("gpInfo").textContent = old; }, 1800); };
+const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗 Share"; shareB.title = "Copy a share link (with or without the library)";
+const shareM = document.createElement("div"); shareM.id = "shareMenu"; shareM.hidden = true; document.body.appendChild(shareM);
+function shareCopy(url){
+  const old = $("gpInfo").textContent, done = () => { $("gpInfo").textContent = "Link copied"; setTimeout(() => { $("gpInfo").textContent = old; }, 1800); };
   if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.share({title:"FretLab · " + $("gpTitle").textContent, url}).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url));
   else prompt("Copy this link:", url);
+}
+shareB.onclick = ev => {
+  ev.stopPropagation(); if (!gp || !lib.some(q => q.name === gp.name)) return;
+  if (!shareM.hidden){ shareM.hidden = true; return; }
+  const base = location.href.split("#")[0].split("?")[0], nm = encodeURIComponent(gp.name); shareM.innerHTML = "";
+  [["🔗 Link to this exercise", "Opens it with the full library available", base + "#ex=" + nm], ["🔒 Just this exercise", "No library: students see only this one", base + "#only=" + nm]].forEach(([t, d, u]) => {
+    const b = document.createElement("button"), a = document.createElement("b"), c = document.createElement("small"); a.textContent = t; c.textContent = d; b.append(a, c);
+    b.onclick = () => { shareM.hidden = true; shareCopy(u); }; shareM.appendChild(b);
+  });
+  shareM.hidden = false; const r = shareB.getBoundingClientRect(); shareM.style.top = r.bottom + 6 + "px"; shareM.style.left = Math.max(8, Math.min(innerWidth - shareM.offsetWidth - 8, r.right - shareM.offsetWidth)) + "px";
 };
+addEventListener("pointerdown", ev => { if (!shareM.hidden && !shareM.contains(ev.target) && ev.target !== shareB) shareM.hidden = true; });
 topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), dot2, shareB);
 const hint = document.createElement("div"); hint.id = "rotateHint"; hint.textContent = "↻ Turn your phone sideways for the best view";
 document.body.prepend(topRow); document.body.prepend(hint);
