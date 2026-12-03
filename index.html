@@ -108,6 +108,9 @@ html.student .pinbar{display:none}
 #partsPop label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;cursor:pointer}
 #partsPop i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
 html.solo #libBtn,html.solo #shareBtn{display:none !important}
+#updBtn{flex:none;padding:8px 12px;border-radius:10px;font-weight:700;background:linear-gradient(90deg,#00e5c8,#a6ff3d);color:#04131a;border:0;cursor:pointer;animation:updp 1.6s ease-in-out infinite}
+#updBtn[hidden]{display:none}
+@keyframes updp{50%{box-shadow:0 0 18px rgba(0,229,200,.8)}}
 #shareMenu{position:fixed;z-index:70;background:var(--panel,#16181d);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);min-width:270px}
 #shareMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:9px 12px;border-radius:8px;background:transparent;border:0;color:inherit;cursor:pointer}
 #shareMenu button:hover{background:rgba(255,255,255,.09)}#shareMenu small{opacity:.65;font-size:12px}
@@ -338,7 +341,7 @@ html.playing .pgBtn{display:none}
   <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
-const REV = 22;
+const REV = 23;
 const TUNINGS = {
   "Standard (E A D G B E)":[40,45,50,55,59,64],
   "Drop D":[38,45,50,55,59,64],
@@ -1464,7 +1467,7 @@ $("libSave").onclick = () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(lib.map(({name, category, gp, audio}) => ({name, category, gp, audio})), null, 1)], {type:"application/json"}));
   a.download = "library.json"; a.click();
 };
-fetch("library.json").then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+fetch("library.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
   lib = j.map(x => ({...x, load: async () => {
     const r = await fetch(U(x.gp)); if (!r.ok) throw new Error("tab not found");
     return {buf:await r.arrayBuffer(), audio:x.audio ? U(x.audio) : null};
@@ -1586,7 +1589,18 @@ shareB.onclick = ev => {
   shareM.hidden = false; const r = shareB.getBoundingClientRect(); shareM.style.top = r.bottom + 6 + "px"; shareM.style.left = Math.max(8, Math.min(innerWidth - shareM.offsetWidth - 8, r.right - shareM.offsetWidth)) + "px";
 };
 addEventListener("pointerdown", ev => { if (!shareM.hidden && !shareM.contains(ev.target) && ev.target !== shareB) shareM.hidden = true; });
-topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), dot2, shareB);
+const updB = document.createElement("button"); updB.id = "updBtn"; updB.hidden = true; updB.textContent = "⬆ Update ready · tap to refresh";
+const freshUrl = v => location.href.split("#")[0].split("?")[0] + "?v=" + v + location.hash;
+updB.onclick = () => { location.replace(freshUrl(updB.dataset.v || Date.now())); };
+async function updCheck(){
+  try{
+    const r = await fetch(location.href.split("#")[0].split("?")[0] + "?_=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
+    const m = (await r.text()).match(/const REV = (\d+);/); if (m && +m[1] > REV){ updB.dataset.v = m[1]; updB.hidden = false; }
+  }catch(_){}
+}
+setTimeout(updCheck, 4000); setInterval(updCheck, 300000); addEventListener("focus", () => { if (updB.hidden) updCheck(); });
+brand.title = "Click to reload a fresh copy of FretLab"; brand.style.cursor = "pointer"; brand.onclick = () => location.replace(freshUrl(Date.now()));
+topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), updB, dot2, shareB);
 const hint = document.createElement("div"); hint.id = "rotateHint"; hint.textContent = "↻ Turn your phone sideways for the best view";
 document.body.prepend(topRow); document.body.prepend(hint);
 $("gpStart").textContent = "⏮"; $("gpStart").title = "Back to the start (or the loop start)";
