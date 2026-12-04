@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FretLab by Merritt Gant</title>
+<meta name="description" content="Play along with guitar tab, a live fretboard and backing tracks.">
+<meta property="og:type" content="website"><meta property="og:title" content="FretLab by Merritt Gant"><meta property="og:description" content="Play along with guitar tab, a live fretboard and backing tracks.">
 <style>
 :root{
   --bg:#04070f; --stage1:#10243a; --stage2:#04070f; --line:#1a2e3d;
@@ -341,7 +343,7 @@ html.playing .pgBtn{display:none}
   <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
-const REV = 23;
+const REV = 24;
 const TUNINGS = {
   "Standard (E A D G B E)":[40,45,50,55,59,64],
   "Drop D":[38,45,50,55,59,64],
@@ -1119,7 +1121,8 @@ function renderSong(){
     cols.forEach(c => { if (c.chord && c.chord !== last) cw += c.chord.length * 8 + 12; if (c.chord) last = c.chord; });
     bars.push({i, cols, need:Math.max(70, cols.length * 24 + 24, cw + 20), t0:gp.starts[i], t1:i + 1 < nb ? gp.starts[i + 1] : gp.len});
   }
-  const tot = bars.reduce((a, b) => a + b.need, 0), avail = W - 8; let x = 4;
+  const gi = songPage * PAGE + PAGE, gW = gi < nb ? Math.min(240, Math.round(W * .17)) : 0;   // room on the right for the next bar
+  const tot = bars.reduce((a, b) => a + b.need, 0), avail = W - 8 - gW; let x = 4;
   bars.forEach(b => {
     b.x = x; b.w = avail * b.need / tot; x += b.w;
     const pad = 12, step = (b.w - pad * 2) / Math.max(1, b.cols.length), fs = Math.max(10, Math.min(14, step * .7)), rw = Math.max(15, Math.min(28, step - 3)); let lastChord = "";
@@ -1141,6 +1144,18 @@ function renderSong(){
     });
   });
   const last = bars[bars.length - 1]; if (last) el("line", {x1:last.x + last.w, x2:last.x + last.w, y1:y(n - 1) - 6, y2:y(0) + 6, stroke:"var(--dim)", "stroke-width":1.5}, sv);
+  if (gW && last){
+    const gx = last.x + last.w, gc = tab.filter(c => c.bar === gi), gstep = Math.max(9, (gW - 16) / Math.max(1, gc.length)), g = el("g", {opacity:.42, class:"ghostBar"}, sv), gfs = Math.max(8, Math.min(12, gstep * .85)); let gl = "";
+    const gt = el("text", {x:gx + 3, y:10, fill:"var(--dim)", "font-size":10}, g); gt.textContent = gi + 1;
+    const gcols = gc.map((col, k) => {
+      const cx = Math.min(gx + gW - 6, gx + 10 + (k + .5) * gstep);
+      if (col.chord && col.chord !== gl){ gl = col.chord; const ct = el("text", {x:cx - 6, y:24, fill:"var(--accent)", "font-size":12, "font-weight":700}, g); ct.textContent = col.chord; }
+      col.notes.forEach(nt => { if (nt.s >= n) return; const t = el("text", {x:cx, y:y(nt.s) + 4, "text-anchor":"middle", fill:"var(--ink)", "font-size":gfs, "font-weight":700}, g); t.textContent = nt.f; });
+      return {x:cx, t:col.t};
+    });
+    el("rect", {x:gx, y:0, width:gW, height:H, fill:"transparent"}, g);
+    bars.push({i:gi, cols:gcols, x:gx, w:gW, t0:gi < nb ? gp.starts[gi] : gp.len, t1:gi + 1 < nb ? gp.starts[gi + 1] : gp.len, g:true});
+  }
   // techniques: hammer-on / pull-off arcs, slides, bends
   const nextOn = (p, pred) => { for (let k = pl.indexOf(p) + 1; k < pl.length; k++) if (pl[k].s === p.s && (!pred || pred(pl[k]))) return pl[k]; return null; };
   const ln = (x1, y1, x2, y2, c, w) => el("line", {x1, y1, x2, y2, stroke:c || "var(--ink)", "stroke-width":w || 1.8, "stroke-linecap":"round", "pointer-events":"none"}, sv);
@@ -1574,9 +1589,12 @@ const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.
 const shareM = document.createElement("div"); shareM.id = "shareMenu"; shareM.hidden = true; document.body.appendChild(shareM);
 function shareCopy(url){
   const old = $("gpInfo").textContent, done = () => { $("gpInfo").textContent = "Link copied"; setTimeout(() => { $("gpInfo").textContent = old; }, 1800); };
-  if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.share({title:"FretLab · " + $("gpTitle").textContent, url}).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url));
-  else prompt("Copy this link:", url);
+  const label = "FretLab · " + $("gpTitle").textContent, esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const plain = () => { if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("Copy this link:", url)); else prompt("Copy this link:", url); };
+  if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.share({title:label, url}).catch(() => {});
+  else if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)   // rich (clickable name) for Gmail/Docs, plain address for texts
+    navigator.clipboard.write([new ClipboardItem({"text/html":new Blob(['<a href="' + esc(url) + '">' + esc(label) + '</a>'], {type:"text/html"}), "text/plain":new Blob([url], {type:"text/plain"})})]).then(done, plain);
+  else plain();
 }
 shareB.onclick = ev => {
   ev.stopPropagation(); if (!gp || !lib.some(q => q.name === gp.name)) return;
