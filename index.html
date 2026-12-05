@@ -113,7 +113,15 @@ html.student .pinbar{display:none}
 #partsPop .pph{font-size:12px;color:var(--dim);margin-bottom:6px;font-weight:600}
 #partsPop label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;cursor:pointer}
 #partsPop i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
-html.solo #libBtn,html.solo #shareBtn{display:none !important}
+html.solo #libBtn,html.solo #shareBtn,html.locked #libBtn,html.locked #shareBtn{display:none !important}
+#neckCtl{position:absolute;right:10px;bottom:8px;z-index:6;display:flex;align-items:center;gap:12px;padding:5px 10px;border-radius:10px;background:rgba(2,10,16,.55);border:1px solid rgba(255,255,255,.14);font:600 12px system-ui;color:var(--dim,#9ab)}
+#neckCtl label{display:flex;align-items:center;gap:6px;margin:0}
+#neckCtl select{font-size:12px;padding:3px 6px}
+#neckCtl input[type=range]{width:90px}
+html.clean #neckCtl{display:none}
+#lockMsg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);max-width:70%;text-align:center;padding:16px 26px;border-radius:16px;background:rgba(2,10,16,.7);border:1px solid rgba(0,229,200,.4);color:#fff;font:600 20px system-ui;z-index:5;pointer-events:none}
+#lockMsg[hidden]{display:none}
+html.locked.nogp #tabpanel,html.locked.nogp #transport{visibility:hidden}
 #updBtn{flex:none;padding:8px 12px;border-radius:10px;font-weight:700;background:linear-gradient(90deg,#00e5c8,#a6ff3d);color:#04131a;border:0;cursor:pointer;animation:updp 1.6s ease-in-out infinite}
 #updBtn[hidden]{display:none}
 @keyframes updp{50%{box-shadow:0 0 18px rgba(0,229,200,.8)}}
@@ -180,6 +188,8 @@ html{overflow-anchor:none;scrollbar-gutter:stable}
 #topRow{display:flex;align-items:center;gap:12px;padding:0 0 8px}
 #topRow #libBtn{flex:none}
 #shareBtn{flex:none;padding:10px 12px;border-radius:10px}
+#topRow #gpLoad{flex:none;padding:10px 12px;border-radius:10px;white-space:nowrap}
+#topRow .sp{flex:1}
 #transport #tpBtns,#transport #tpRight{gap:10px}
 #rotateHint{display:none;text-align:center;font:600 13px system-ui;padding:6px;background:rgba(255,255,255,.1);border-radius:8px;margin-bottom:6px}
 html.clean #transport,html.clean #topRow{display:none}
@@ -275,7 +285,7 @@ html.playing .pgBtn{display:none}
 <p id="status">Requesting MIDI access…</p>
 <div id="now"><span class="notes" id="noteText">–</span><span class="meta" id="meta"></span></div>
 </div>
-<div class="stage" id="stage"><svg id="fb" viewBox="0 0 1500 300" role="img" aria-label="Guitar fretboard"></svg></div>
+<div class="stage" id="stage"><div id="neckCtl"></div><svg id="fb" viewBox="0 0 1500 300" role="img" aria-label="Guitar fretboard"></svg></div>
 <div class="pinbar" id="pinbar">
   <button id="sticky" aria-pressed="false" title="Keep played notes lit on the neck (S)">📌 Sticky</button>
   <button id="unpin" title="Remove all pinned notes">Clear pins</button>
@@ -347,7 +357,7 @@ html.playing .pgBtn{display:none}
   <div id="libVer" style="margin-top:8px;font:11px system-ui;opacity:.65"></div>
 </dialog>
 <script>
-const REV = 25;
+const REV = 27;
 const TUNINGS = {
   "Standard (E A D G B E)":[40,45,50,55,59,64],
   "Drop D":[38,45,50,55,59,64],
@@ -1406,7 +1416,7 @@ async function gpOpen(buf, label, audioUrl, defOff){
     gpOff = sv !== null ? +sv : (defOff || 0); $("gpOff").value = gpOff;
     $("gpTrack").innerHTML = gp.tracks.map((t, i) => `<option value="${i}">${t.name.replace(/</g, "&lt;")}</option>`).join("");
     $("gpTrack").disabled = $("gpPlay").disabled = $("gpStart").disabled = false;
-    gpBM = null; bmLabel(); loopLabel(); partsUI(); $("gpStopB").disabled = $("bmBtn").disabled = $("loopBtn").disabled = false;
+    gpBM = null; bmLabel(); loopLabel(); partsUI(); lockMsg(); $("gpStopB").disabled = $("bmBtn").disabled = $("loopBtn").disabled = false;
     const it = lib.find(q => q.name === label), st = starsOf(it || {name:label});
     $("gpInfo").textContent = Math.round(gp.bpm) + " BPM" + (st ? " · Level " + st : "") + (gp.tracks.length > 1 ? " · " + gp.tracks.length + " parts" : "");
     $("gpTitle").textContent = label.replace(/\s*\++\s*$/, "").replace(" - ", " · ");
@@ -1449,7 +1459,9 @@ function libRender(){
 }
 $("libGrp").onclick = () => { libGroup = libGroup === "cat" ? "level" : "cat"; try{ localStorage.setItem("libGroup", libGroup); }catch(_){} libRender(); libShowCur(); };
 function libShowCur(){ const c = $("libList").querySelector(".libItem.cur"); if (c) c.scrollIntoView({block:"center"}); }
-let soloMode = false;
+let soloMode = false, teacher = false;
+try{ teacher = localStorage.getItem("fbTeacher") === "1"; }catch(_){}
+function applyTeacher(){ document.documentElement.classList.toggle("locked", !teacher); lockMsg(); }
 async function libPick(x){
   if (!soloMode){ try{ history.replaceState(null, "", "#ex=" + encodeURIComponent(x.name)); }catch(_){} }
   $("libDlg").close(); $("gpInfo").textContent = "Loading…";
@@ -1460,12 +1472,12 @@ function libFromHash(){
   const m = location.hash.match(/(ex|only)=([^&]*)/); soloMode = false; document.documentElement.classList.remove("solo");
   if (!m) return false;
   let nm; try{ nm = decodeURIComponent(m[2]).toLowerCase(); }catch(_){ return false; }
-  const x = lib.find(q => q.name.toLowerCase() === nm); if (!x) return false;
-  if (m[1] === "only"){ soloMode = true; document.documentElement.classList.add("solo"); if ($("libDlg").open) $("libDlg").close(); }
+  const x = lib.find(q => q.name.toLowerCase() === nm); if (!x){ return false; }
+  if (m[1] === "only" || !teacher){ soloMode = true; document.documentElement.classList.add("solo"); if ($("libDlg").open) $("libDlg").close(); }
   libPick(x); return true;
 }
 addEventListener("hashchange", libFromHash);
-$("libBtn").onclick = () => { libRender(); $("libDlg").showModal(); libShowCur(); };
+$("libBtn").onclick = () => { if (!teacher) return; libRender(); $("libDlg").showModal(); libShowCur(); };
 $("libX").onclick = () => $("libDlg").close();
 $("libQ").oninput = libRender;
 if (!window.showDirectoryPicker) $("libDir").hidden = true;
@@ -1486,13 +1498,31 @@ $("libSave").onclick = () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(lib.map(({name, category, gp, audio}) => ({name, category, gp, audio})), null, 1)], {type:"application/json"}));
   a.download = "library.json"; a.click();
 };
-fetch("library.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
-  lib = j.map(x => ({...x, load: async () => {
-    const r = await fetch(U(x.gp)); if (!r.ok) throw new Error("tab not found");
-    return {buf:await r.arrayBuffer(), audio:x.audio ? U(x.audio) : null};
-  }}));
-  libRender(); if (!libFromHash()) $("libDlg").showModal();
-}).catch(() => {});
+let libLoaded = null;
+function libInit(){
+  if (libLoaded) return libLoaded;
+  return libLoaded = fetch("library.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+    lib = j.map(x => ({...x, load: async () => {
+      const r = await fetch(U(x.gp)); if (!r.ok) throw new Error("tab not found");
+      return {buf:await r.arrayBuffer(), audio:x.audio ? U(x.audio) : null};
+    }}));
+    libRender();
+  }).catch(() => { libLoaded = null; });
+}
+function lockMsg(t){
+  document.documentElement.classList.toggle("nogp", !gp);
+}
+async function teacherToggle(){
+  teacher = !teacher; try{ localStorage.setItem("fbTeacher", teacher ? "1" : "0"); }catch(_){}
+  applyTeacher();
+  const old = $("gpInfo").textContent; $("gpInfo").textContent = teacher ? "Teacher mode on" : "Teacher mode off"; setTimeout(() => { if ($("gpInfo").textContent.startsWith("Teacher mode")) $("gpInfo").textContent = old; }, 1800);
+  if (teacher){ await libInit(); soloMode = false; document.documentElement.classList.remove("solo"); libRender(); $("libDlg").showModal(); libShowCur(); }
+  else if ($("libDlg").open) $("libDlg").close();
+}
+addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "KeyL"){ e.preventDefault(); teacherToggle(); } });   // Cmd/Ctrl+Shift+L: teacher mode on/off
+applyTeacher();
+{ const hasLink = /(ex|only)=/.test(location.hash);
+  if (teacher || hasLink) libInit().then(() => { const ok = libFromHash(); if (!ok && teacher) $("libDlg").showModal(); }); }
 $("gpTrack").onchange = e => gpSetTrack(+e.target.value, true);
 $("gpPlay").onclick = () => gpPlay();
 
@@ -1503,8 +1533,9 @@ $("tabpanel").after(tpEl);
 {
   const more = document.createElement("div"); more.className = "controls"; more.id = "moreControls";
   document.querySelector("#topbar .controls").after(more);
-  more.append($("sticky"), $("unpin"), $("labels").parentElement, $("rootWrap"), $("quiz"), $("trailSel").parentElement, $("gpOff").parentElement,
-    $("syncSave"), $("gpFile"), $("gpLoad"), $("gpLive"), $("midiLight"));
+  $("neckCtl").append($("trailSel").parentElement, $("tilt").parentElement);
+  more.append($("sticky"), $("unpin"), $("labels").parentElement, $("rootWrap"), $("quiz"), $("gpOff").parentElement,
+    $("syncSave"), $("gpLive"), $("midiLight"));
   const hint = document.createElement("span"); hint.className = "grp"; hint.textContent = "H = settings · Space = play/pause · M = mute · K = click · L = loop · Esc = stop · S = sticky · T = tab · Q = quiz"; more.append(hint);
 }
 const stopB = document.createElement("button"); stopB.id = "gpStopB"; stopB.textContent = "■"; stopB.title = "Stop (goes back to the bookmark)"; stopB.disabled = true;
@@ -1589,7 +1620,7 @@ $("tpRight").append(loopB, bmB, ciL, $("gpSpeed").parentElement, srcS, $("gpTrac
 const topRow = document.createElement("div"); topRow.id = "topRow";
 const brand = document.createElement("div"); brand.id = "brand"; brand.innerHTML = "<b>FretLab<span class=\"rev\">rev " + REV + "</span></b><small>by Merritt Gant</small>";
 const dot2 = document.createElement("i"); dot2.id = "topDot"; dot2.title = "MIDI status";
-const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗 Share"; shareB.title = "Copy a share link (with or without the library)";
+const shareB = document.createElement("button"); shareB.id = "shareBtn"; shareB.textContent = "🔗 Share"; shareB.title = "Copy a link students can open (it shows only this exercise, not the library)";
 const shareM = document.createElement("div"); shareM.id = "shareMenu"; shareM.hidden = true; document.body.appendChild(shareM);
 function shareCopy(url){
   const old = $("gpInfo").textContent, done = () => { $("gpInfo").textContent = "Link copied"; setTimeout(() => { $("gpInfo").textContent = old; }, 1800); };
@@ -1600,16 +1631,7 @@ function shareCopy(url){
     navigator.clipboard.write([new ClipboardItem({"text/html":new Blob(['<a href="' + esc(url) + '">' + esc(label) + '</a>'], {type:"text/html"}), "text/plain":new Blob([url], {type:"text/plain"})})]).then(done, plain);
   else plain();
 }
-shareB.onclick = ev => {
-  ev.stopPropagation(); if (!gp || !lib.some(q => q.name === gp.name)) return;
-  if (!shareM.hidden){ shareM.hidden = true; return; }
-  const base = location.href.split("#")[0].split("?")[0], nm = encodeURIComponent(gp.name); shareM.innerHTML = "";
-  [["🔗 Link to this exercise", "Opens it with the full library available", base + "#ex=" + nm], ["🔒 Just this exercise", "No library: students see only this one", base + "#only=" + nm]].forEach(([t, d, u]) => {
-    const b = document.createElement("button"), a = document.createElement("b"), c = document.createElement("small"); a.textContent = t; c.textContent = d; b.append(a, c);
-    b.onclick = () => { shareM.hidden = true; shareCopy(u); }; shareM.appendChild(b);
-  });
-  shareM.hidden = false; const r = shareB.getBoundingClientRect(); shareM.style.top = r.bottom + 6 + "px"; shareM.style.left = Math.max(8, Math.min(innerWidth - shareM.offsetWidth - 8, r.right - shareM.offsetWidth)) + "px";
-};
+shareB.onclick = () => { if (!gp || !lib.some(q => q.name === gp.name)) return; shareCopy(location.href.split("#")[0].split("?")[0] + "#ex=" + encodeURIComponent(gp.name)); };
 addEventListener("pointerdown", ev => { if (!shareM.hidden && !shareM.contains(ev.target) && ev.target !== shareB) shareM.hidden = true; });
 const updB = document.createElement("button"); updB.id = "updBtn"; updB.hidden = true; updB.textContent = "⬆ Update ready · tap to refresh";
 const freshUrl = v => location.href.split("#")[0].split("?")[0] + "?v=" + v + location.hash;
@@ -1621,8 +1643,10 @@ async function updCheck(){
   }catch(_){}
 }
 setTimeout(updCheck, 4000); setInterval(updCheck, 300000); addEventListener("focus", () => { if (updB.hidden) updCheck(); });
-brand.title = "Click to reload a fresh copy of FretLab"; brand.style.cursor = "pointer"; brand.onclick = () => location.replace(freshUrl(Date.now()));
-topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), updB, dot2, shareB);
+brand.title = "Click to reload a fresh copy of FretLab"; brand.style.cursor = "pointer"; let tapN = 0, tapT = 0;
+brand.onclick = ev => { if (ev.target.closest("small")){ const n = Date.now(); tapN = n - tapT < 1200 ? tapN + 1 : 1; tapT = n; if (tapN >= 5){ tapN = 0; teacherToggle(); } return; } location.replace(freshUrl(Date.now())); };
+const sp = document.createElement("span"); sp.className = "sp";
+topRow.append(brand, $("libBtn"), titleS, $("gpInfo"), updB, dot2, sp, shareB, $("gpFile"), $("gpLoad"));
 const hint = document.createElement("div"); hint.id = "rotateHint"; hint.textContent = "↻ Turn your phone sideways for the best view";
 document.body.prepend(topRow); document.body.prepend(hint);
 $("gpStart").textContent = "⏮"; $("gpStart").title = "Back to the start (or the loop start)";
